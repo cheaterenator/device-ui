@@ -605,7 +605,7 @@ bool TFTView_320x240::setupUIConfig(const meshtastic_DeviceUIConfig &uiconfig)
                     lv_obj_send_event(objects.msg_popup_button, LV_EVENT_CLICKED, NULL);
                 } else {
                     if (activeMsgContainer) {
-                        uint32_t channelOrNode = (unsigned long)activeMsgContainer->user_data;
+                        uint32_t channelOrNode = (uintptr_t)activeMsgContainer->user_data;
                         if (chats.find(channelOrNode) == chats.end())
                             return;
                         if (channelOrNode < c_max_channels) {
@@ -2622,7 +2622,7 @@ void TFTView_320x240::ui_event_home_transfer_button(lv_event_t *e)
             return;
         }
 
-        uint32_t ftpStatus = (unsigned long)objects.home_transfer_button->user_data;
+        uint32_t ftpStatus = (uintptr_t)objects.home_transfer_button->user_data;
         if (!ftpStatus) {
             // enter password dialog
             lv_obj_remove_flag(objects.home_ftp_password_panel, LV_OBJ_FLAG_HIDDEN);
@@ -2650,7 +2650,7 @@ void TFTView_320x240::toggleFtpServer(void)
     ftpServer->setCredentials(NULL, pw);
 
     // Toggle FTP on/off
-    uint32_t toggle = (unsigned long)objects.home_transfer_button->user_data;
+    uint32_t toggle = (uintptr_t)objects.home_transfer_button->user_data;
     bool shouldEnable = !toggle;
     objects.home_transfer_button->user_data = (void *)(1 - toggle);
 
@@ -3845,7 +3845,7 @@ void TFTView_320x240::ui_event_chatNodeButton(lv_event_t *e)
 void TFTView_320x240::ui_event_positionButton(lv_event_t *e)
 {
     // navigate to position in map
-    uint32_t nodeNum = (unsigned long)e->user_data;
+    uint32_t nodeNum = (uintptr_t)e->user_data;
     const NodePosition position = THIS->nodePosition(nodeNum);
     if (position.hasCoordinates()) {
         THIS->ui_set_active(objects.map_button, objects.map_panel, objects.top_map_panel);
@@ -4541,7 +4541,7 @@ void TFTView_320x240::ui_event_trace_route_start(lv_event_t *e)
 void TFTView_320x240::ui_event_trace_route_node(lv_event_t *e)
 {
     // navigate to node in node list
-    uint32_t nodeNum = (unsigned long)e->user_data;
+    uint32_t nodeNum = (uintptr_t)e->user_data;
     if (THIS->nodeRecord(nodeNum)) {
         THIS->selectNode(nodeNum);
         THIS->ui_set_active(objects.nodes_button, objects.nodes_panel, objects.top_nodes_panel);
