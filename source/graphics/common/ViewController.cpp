@@ -585,6 +585,21 @@ bool ViewController::requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit,
     return send(to, ch, hopLimit, 0, meshtastic_PortNum_TELEMETRY_APP, true, false, payload.bytes, payload.size);
 }
 
+#ifdef HAS_FWPLUS_ONDEMAND
+bool ViewController::sendOnDemand(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,
+                                  const meshtastic_OnDemandRequest &request, bool usePkc)
+{
+    ILOG_DEBUG("sending OnDemand request type %d to 0x%08x", (int)request.request_type, to);
+    meshtastic_OnDemand onDemand = meshtastic_OnDemand_init_zero;
+    onDemand.which_variant = meshtastic_OnDemand_request_tag;
+    onDemand.variant.request = request;
+    meshtastic_Data_payload_t payload;
+    payload.size = pb_encode_to_bytes(payload.bytes, DATA_PAYLOAD_LEN, &meshtastic_OnDemand_msg, &onDemand);
+    // OnDemandModule answers on its own, not through want_response
+    return send(to, ch, hopLimit, requestId, c_fwplus_ondemand_port, false, usePkc, payload.bytes, payload.size);
+}
+#endif
+
 bool ViewController::send(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId, meshtastic_PortNum portnum, bool wantRsp,
                           bool usePkc, const unsigned char bytes[meshtastic_Constants_DATA_PAYLOAD_LEN], size_t len)
 {
@@ -991,6 +1006,17 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
         view->updateHopsAway(p.from, p.hop_start - p.hop_limit);
     }
     view->updateLastHeard(p.from);
+
+#ifdef HAS_FWPLUS_ONDEMAND
+    if (p.decoded.portnum == c_fwplus_ondemand_port) {
+        meshtastic_OnDemand onDemand = meshtastic_OnDemand_init_zero;
+        if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_OnDemand_msg, &onDemand))
+            view->handleOnDemand(p, onDemand);
+        else
+            ILOG_ERROR("Error decoding protobuf meshtastic_OnDemand!");
+        return false;
+    }
+#endif
 
     switch (p.decoded.portnum) {
     case meshtastic_PortNum_ALERT_APP:

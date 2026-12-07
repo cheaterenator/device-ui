@@ -1700,6 +1700,7 @@ void TFTView_320x240::ui_events_init(void)
     lv_obj_add_event_cb(objects.trace_route_to_button, ui_event_trace_route_to, LV_EVENT_CLICKED, 0);
     lv_obj_add_event_cb(objects.trace_route_start_button, ui_event_trace_route_start, LV_EVENT_CLICKED, 0);
     nodeStatsInit(); // Tools > Node Stats, built in code (TFTView_320x240_NodeStats.cpp)
+    onDemandInit();  // Tools > OnDemand (OnDemandPanel.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -6877,6 +6878,8 @@ void TFTView_320x240::onTracerouteCallback(const ResponseHandler::Request &req, 
 void TFTView_320x240::handleResponse(uint32_t from, const uint32_t id, const meshtastic_Routing &routing,
                                      const meshtastic_MeshPacket &p)
 {
+    if (onDemandRouting(from, id, routing))
+        return; // ACK/NAK of an OnDemand request
     ResponseHandler::Request req{};
     bool ack = false;
     if (from == ownNode) {

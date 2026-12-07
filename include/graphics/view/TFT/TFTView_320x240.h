@@ -13,6 +13,7 @@
 #include <string>
 
 class MapPanel;
+class OnDemandPanel;
 class TFTView_Debug;
 class IStorage;
 struct StorageInfo;
@@ -71,6 +72,9 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) override;
 #ifdef meshtastic_Telemetry_local_stats_extended_tag
     void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) override;
+#endif
+#ifdef HAS_FWPLUS_ONDEMAND
+    void handleOnDemand(const meshtastic_MeshPacket &p, const meshtastic_OnDemand &onDemand) override;
 #endif
     void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) override;
     void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr) override;
@@ -291,6 +295,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     // view creation only via ViewFactory
     friend class ViewFactory;
     friend class TFTView_Debug;
+    friend class OnDemandPanel;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -312,6 +317,10 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     static void ui_event_node_stats_dropdown(lv_event_t *e);
     static void ui_event_node_stats_refresh(lv_event_t *e);
     static void timer_event_node_stats(lv_timer_t *timer);
+
+    // OnDemand tool (OnDemandPanel.cpp); no-ops without fw+ protobufs
+    void onDemandInit(void);
+    bool onDemandRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
     void focusActivePanel(void);
     void restoreActivePanelFocus(void);
@@ -655,4 +664,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     lv_obj_t *nodeStatsDropdown = nullptr;
     lv_obj_t *nodeStatsRefreshButton = nullptr;
     lv_obj_t *nodeStatsTable = nullptr;
+    OnDemandPanel *onDemandPanel = nullptr;
 };

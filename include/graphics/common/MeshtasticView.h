@@ -1,6 +1,7 @@
 #pragma once
 
 #include "graphics/DeviceGUI.h"
+#include "graphics/common/FwPlus.h"
 #include "graphics/common/ResponseHandler.h"
 #include "graphics/driver/DisplayDriverConfig.h"
 #include "lvgl.h"
@@ -93,6 +94,10 @@ class MeshtasticView : public DeviceGUI
     virtual void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) {}
 #ifdef meshtastic_Telemetry_local_stats_extended_tag // firmware with the fw+ LocalStatsExtended telemetry
     virtual void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) {}
+#endif
+#ifdef HAS_FWPLUS_ONDEMAND
+    // fw+ OnDemand packet (an answer, or a node's own broadcast); p has its rx_rssi/snr/hops and request_id
+    virtual void handleOnDemand(const meshtastic_MeshPacket &p, const meshtastic_OnDemand &onDemand) {}
 #endif
     virtual void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr);
     virtual void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) {}
