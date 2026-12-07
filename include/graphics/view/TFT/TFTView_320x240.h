@@ -95,18 +95,21 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
 
     // methods to update module config
     void updateMQTTModule(const meshtastic_ModuleConfig_MQTTConfig &cfg) override;
-    void updateSerialModule(const meshtastic_ModuleConfig_SerialConfig &cfg) override {}
+    void updateSerialModule(const meshtastic_ModuleConfig_SerialConfig &cfg) override;
     void updateExtNotificationModule(const meshtastic_ModuleConfig_ExternalNotificationConfig &cfg) override;
-    void updateStoreForwardModule(const meshtastic_ModuleConfig_StoreForwardConfig &cfg) override {}
-    void updateRangeTestModule(const meshtastic_ModuleConfig_RangeTestConfig &cfg) override {}
-    void updateTelemetryModule(const meshtastic_ModuleConfig_TelemetryConfig &cfg) override {}
-    void updateCannedMessageModule(const meshtastic_ModuleConfig_CannedMessageConfig &) override {}
-    void updateAudioModule(const meshtastic_ModuleConfig_AudioConfig &cfg) override {}
-    void updateRemoteHardwareModule(const meshtastic_ModuleConfig_RemoteHardwareConfig &cfg) override {}
-    void updateNeighborInfoModule(const meshtastic_ModuleConfig_NeighborInfoConfig &cfg) override {}
-    void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) override {}
-    void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) override {}
-    void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) override {}
+    void updateStoreForwardModule(const meshtastic_ModuleConfig_StoreForwardConfig &cfg) override;
+    void updateRangeTestModule(const meshtastic_ModuleConfig_RangeTestConfig &cfg) override;
+    void updateTelemetryModule(const meshtastic_ModuleConfig_TelemetryConfig &cfg) override;
+    void updateCannedMessageModule(const meshtastic_ModuleConfig_CannedMessageConfig &cfg) override;
+    void updateAudioModule(const meshtastic_ModuleConfig_AudioConfig &cfg) override;
+    void updateRemoteHardwareModule(const meshtastic_ModuleConfig_RemoteHardwareConfig &cfg) override;
+    void updateNeighborInfoModule(const meshtastic_ModuleConfig_NeighborInfoConfig &cfg) override;
+    void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) override;
+    void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) override;
+    void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) override;
+    void updateModuleConfig(const meshtastic_ModuleConfig &cfg) override;
+    void notifyClient(const meshtastic_ClientNotification &notification) override;
+    void updateLockdownStatus(const meshtastic_LockdownStatus &status) override;
     void updateFileinfo(const meshtastic_FileInfo &fileinfo) override {}
     void updateRingtone(const char rtttl[231]) override;
 

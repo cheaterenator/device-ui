@@ -129,6 +129,11 @@ class MeshtasticView : public DeviceGUI
     virtual void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) {}
     virtual void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) {}
     virtual void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) {}
+    // module config without a dedicated update*Module() hook above
+    virtual void updateModuleConfig(const meshtastic_ModuleConfig &cfg) {}
+    // message from the firmware for the user (warnings, key verification prompts, ...)
+    virtual void notifyClient(const meshtastic_ClientNotification &notification) {}
+    virtual void updateLockdownStatus(const meshtastic_LockdownStatus &status) {}
     virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
     virtual void updateRingtone(const char rtttl[231]) {}
 

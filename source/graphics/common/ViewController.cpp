@@ -925,8 +925,10 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
                     break;
                 }
                 default:
-                    ILOG_ERROR("unsupported module config variant: %u", module.which_payload_variant);
-                    return false;
+                    // modules this view has no dedicated hook for (status message, traffic management, TAK,
+                    // mesh beacon, and whatever the firmware adds next)
+                    view->updateModuleConfig(module);
+                    break;
                 }
                 break;
             }
@@ -976,6 +978,23 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
                 setConfigRequested(true);
                 break;
             }
+            case meshtastic_FromRadio_clientNotification_tag: {
+                view->notifyClient(from.clientNotification);
+                break;
+            }
+            case meshtastic_FromRadio_lockdown_status_tag: {
+                view->updateLockdownStatus(from.lockdown_status);
+                break;
+            }
+            case meshtastic_FromRadio_log_record_tag:
+            case meshtastic_FromRadio_xmodemPacket_tag:
+            case meshtastic_FromRadio_mqttClientProxyMessage_tag:
+            case meshtastic_FromRadio_region_presets_tag:
+            case meshtastic_FromRadio_display_frame_tag:
+            case meshtastic_FromRadio_display_palette_tag:
+                // meant for other kinds of clients (logs, file transfer, MQTT proxy, preset pickers, remote screens)
+                ILOG_DEBUG("ignoring fromRadio variant %u", from.which_payload_variant);
+                break;
             default: {
                 ILOG_ERROR("unhandled fromRadio packet variant: %u", from.which_payload_variant);
                 return false;
