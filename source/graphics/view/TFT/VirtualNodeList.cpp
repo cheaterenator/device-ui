@@ -857,6 +857,15 @@ void VirtualNodeList::bindRow(ReusableRow &row, const NodeRecord &record, bool i
         row.detailOwnLongitude = renderContext.ownLongitude;
     }
     setRowText(row.lblLong, row.longText, record.user.long_name);
+    // favorites in amber, ignored nodes dimmed and struck through; the firmware always sends the own
+    // node as a favorite, which is not the owner's choice
+    if (record.favorite && record.id != renderContext.ownNode)
+        lv_obj_set_style_text_color(row.lblLong, lv_palette_main(LV_PALETTE_AMBER), LV_PART_MAIN);
+    else if (record.ignored)
+        lv_obj_set_style_text_color(row.lblLong, lv_palette_main(LV_PALETTE_GREY), LV_PART_MAIN);
+    else
+        lv_obj_remove_local_style_prop(row.lblLong, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
+    lv_obj_set_style_text_decor(row.lblLong, record.ignored ? LV_TEXT_DECOR_STRIKETHROUGH : LV_TEXT_DECOR_NONE, LV_PART_MAIN);
 
     const bool hasBattery =
         record.hasDeviceMetrics && (record.deviceMetrics.battery_level != 0 || record.deviceMetrics.voltage != 0.0f);

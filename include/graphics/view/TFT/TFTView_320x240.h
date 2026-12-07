@@ -14,6 +14,7 @@
 
 class AdvancedSettings;
 class MapPanel;
+class NodeDetailsPanel;
 class OnDemandPanel;
 class TFTView_Debug;
 class IStorage;
@@ -71,6 +72,8 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) override;
     void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) override;
     void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) override;
+    void updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored) override;
+    void updateNeighborInfo(uint32_t nodeNum, const meshtastic_NeighborInfo &info) override;
 #ifdef meshtastic_Telemetry_local_stats_extended_tag
     void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) override;
 #endif
@@ -301,6 +304,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     friend class TFTView_Debug;
     friend class OnDemandPanel;
     friend class AdvancedSettings;
+    friend class NodeDetailsPanel;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -329,6 +333,8 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
 
     // Settings > Advanced (AdvancedSettings.cpp)
     void advancedSettingsInit(void);
+    // Tools > Node details (NodeDetailsPanel.cpp)
+    void nodeDetailsInit(void);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
     void focusActivePanel(void);
     void restoreActivePanelFocus(void);
@@ -674,4 +680,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     lv_obj_t *nodeStatsTable = nullptr;
     OnDemandPanel *onDemandPanel = nullptr;
     AdvancedSettings *advancedSettings = nullptr;
+    NodeDetailsPanel *nodeDetails = nullptr;
 };

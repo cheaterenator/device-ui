@@ -792,6 +792,10 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
                 if (node.has_device_metrics) {
                     view->updateMetrics(node.num, node.device_metrics);
                 }
+                if (node.has_hops_away) {
+                    view->updateHopsAway(node.num, node.hops_away);
+                }
+                view->updateNodeFlags(node.num, node.is_favorite, node.is_ignored);
                 break;
             }
             case meshtastic_FromRadio_config_tag: {
@@ -1130,6 +1134,15 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
             return false;
         }
         break;
+    }
+    case meshtastic_PortNum_NEIGHBORINFO_APP: {
+        meshtastic_NeighborInfo info = meshtastic_NeighborInfo_init_zero;
+        if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_NeighborInfo_msg, &info)) {
+            view->updateNeighborInfo(info.node_id ? info.node_id : p.from, info);
+        } else {
+            ILOG_ERROR("Error decoding protobuf meshtastic_NeighborInfo!");
+        }
+        return false;
     }
     case meshtastic_PortNum_TRACEROUTE_APP: {
         ILOG_DEBUG("PortNum_TRACEROUTE_APP");

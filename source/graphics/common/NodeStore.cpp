@@ -397,6 +397,16 @@ NodeMutation NodeStore::setActiveChat(NodeId id, bool active)
     return updated(id, NodeFieldActiveChat);
 }
 
+NodeMutation NodeStore::setFavoriteIgnored(NodeId id, bool favorite, bool ignored)
+{
+    auto it = nodes.find(id);
+    if (it == nodes.end() || (it->second.favorite == favorite && it->second.ignored == ignored))
+        return unchanged(id);
+    it->second.favorite = favorite;
+    it->second.ignored = ignored;
+    return updated(id, NodeFieldFlags);
+}
+
 NodeMutation NodeStore::remove(NodeId id)
 {
     if (nodes.erase(id) == 0)

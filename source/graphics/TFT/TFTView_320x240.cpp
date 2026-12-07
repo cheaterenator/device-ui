@@ -18,6 +18,7 @@
 #include "graphics/map/URLService.h"
 #include "graphics/view/TFT/DropdownKeyNavigation.h"
 #include "graphics/view/TFT/NavigationPanelLayout.h"
+#include "graphics/view/TFT/NodeDetailsPanel.h"
 #include "graphics/view/TFT/TFTView_Debug.h"
 #include "graphics/view/TFT/TextareaEditContext.h"
 #include "graphics/view/TFT/Themes.h"
@@ -1702,6 +1703,7 @@ void TFTView_320x240::ui_events_init(void)
     nodeStatsInit(); // Tools > Node Stats, built in code (TFTView_320x240_NodeStats.cpp)
     onDemandInit();  // Tools > OnDemand (OnDemandPanel.cpp)
     advancedSettingsInit(); // Settings > Advanced (AdvancedSettings.cpp)
+    nodeDetailsInit();      // Tools > Node details (NodeDetailsPanel.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -6629,6 +6631,8 @@ void TFTView_320x240::updatePosition(uint32_t nodeNum, int32_t lat, int32_t lon,
 void TFTView_320x240::updateMetrics(uint32_t nodeNum, const meshtastic_DeviceMetrics &metrics)
 {
     const NodeMutation mutation = nodeStore.updateDeviceMetrics(nodeNum, metrics);
+    if (nodeDetails)
+        nodeDetails->deviceMetrics(nodeNum, metrics);
 
     if (nodeNum == ownNode &&
         ((metrics.has_battery_level && metrics.battery_level != 0) || (metrics.has_voltage && metrics.voltage != 0))) {
@@ -6674,16 +6678,22 @@ void TFTView_320x240::updateMetrics(uint32_t nodeNum, const meshtastic_DeviceMet
 void TFTView_320x240::updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics)
 {
     requestNodeListPresentation(nodeStore.updateEnvironmentMetrics(nodeNum, metrics));
+    if (nodeDetails)
+        nodeDetails->environmentMetrics(nodeNum, metrics);
 }
 
 void TFTView_320x240::updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics)
 {
     requestNodeListPresentation(nodeStore.updateAirQualityMetrics(nodeNum, metrics));
+    if (nodeDetails)
+        nodeDetails->airQualityMetrics(nodeNum, metrics);
 }
 
 void TFTView_320x240::updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics)
 {
     requestNodeListPresentation(nodeStore.updatePowerMetrics(nodeNum, metrics));
+    if (nodeDetails)
+        nodeDetails->powerMetrics(nodeNum, metrics);
 }
 
 /**
@@ -8809,6 +8819,8 @@ void TFTView_320x240::syncNodeListPresentation(bool forceRebind)
 
 void TFTView_320x240::requestNodeListPresentation(const NodeMutation &mutation)
 {
+    if (nodeDetails && mutation.kind != NodeMutationKind::Unchanged)
+        nodeDetails->changed(mutation.id);
     if (mutation.kind == NodeMutationKind::Unchanged) {
         return;
     }

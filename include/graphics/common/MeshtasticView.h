@@ -101,6 +101,8 @@ class MeshtasticView : public DeviceGUI
 #endif
     virtual void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr);
     virtual void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) {}
+    virtual void updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored) {}
+    virtual void updateNeighborInfo(uint32_t nodeNum, const meshtastic_NeighborInfo &info) {}
     virtual void updateConnectionStatus(const meshtastic_DeviceConnectionStatus &status) {}
 
     // methods to update device config

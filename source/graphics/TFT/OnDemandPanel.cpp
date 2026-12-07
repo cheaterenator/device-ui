@@ -6,6 +6,7 @@
 #include "graphics/common/ViewController.h"
 #include "graphics/view/TFT/FwPlusFormat.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
+#include "graphics/view/TFT/NodeChooser.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -250,46 +251,10 @@ void OnDemandPanel::refreshNodeChoices(void)
 {
     if (lv_dropdown_is_open(nodeDropdown))
         return;
-    const uint32_t ownNode = view.ownNode;
-    if (!target) {
-        // start with the node picked in the node list, if any
-        target = TFTView_320x240::currentNode ? TFTView_320x240::currentNode : ownNode;
-    }
-
-    std::vector<const NodeRecord *> others;
-    for (const auto &it : view.nodeStore.records())
-        if (it.first != ownNode && it.second.hasUser)
-            others.push_back(&it.second);
-    std::sort(others.begin(), others.end(), [](const NodeRecord *a, const NodeRecord *b) { return a->lastHeard > b->lastHeard; });
-    if (others.size() > maxNodeChoices)
-        others.resize(maxNodeChoices);
-
-    nodeChoices.clear();
-    if (ownNode)
-        nodeChoices.push_back(ownNode);
-    for (const NodeRecord *node : others)
-        nodeChoices.push_back(node->id);
-    if (target && std::find(nodeChoices.begin(), nodeChoices.end(), target) == nodeChoices.end())
-        nodeChoices.push_back(target); // chosen before it dropped off the recent list
-
-    std::string options;
-    uint32_t selected = 0;
-    for (size_t i = 0; i < nodeChoices.size(); i++) {
-        char line[64], name[8];
-        const NodeRecord *node = view.nodeRecord(nodeChoices[i]);
-        nodeName(name, sizeof(name), nodeChoices[i]);
-        snprintf(line, sizeof(line), "%s%s  %s", nodeChoices[i] == ownNode ? "* " : "", name,
-                 node && node->hasUser ? node->user.long_name : "");
-        if (i)
-            options += '\n';
-        options += line;
-        if (nodeChoices[i] == target)
-            selected = i;
-    }
-    lv_dropdown_set_options(nodeDropdown, options.c_str());
-    lv_dropdown_set_selected(nodeDropdown, selected);
-    if (!nodeChoices.empty())
-        target = nodeChoices[selected];
+    // start with the node picked in the node list, if any
+    if (!target)
+        target = TFTView_320x240::currentNode ? TFTView_320x240::currentNode : view.ownNode;
+    target = fillNodeDropdown(nodeDropdown, view.nodeStore, view.ownNode, target, nodeChoices, maxNodeChoices);
 }
 
 void OnDemandPanel::sendSelected(void)
@@ -502,13 +467,7 @@ lv_obj_t *OnDemandPanel::table(uint32_t columns, const int32_t *widths)
 
 void OnDemandPanel::nodeName(char *buf, size_t len, uint32_t id) const
 {
-    const NodeRecord *node = view.nodeRecord(id);
-    if (id == UINT32_MAX)
-        snprintf(buf, len, "%s", _("all"));
-    else if (node && node->hasUser && node->user.short_name[0])
-        snprintf(buf, len, "%s", node->user.short_name);
-    else
-        snprintf(buf, len, "!%04x", (unsigned)(id & 0xffff));
+    nodeShortName(buf, len, view.nodeStore, id);
 }
 
 void OnDemandPanel::render(const meshtastic_MeshPacket &p, const meshtastic_OnDemandResponse &r)

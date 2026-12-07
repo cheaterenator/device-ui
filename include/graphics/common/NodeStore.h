@@ -87,6 +87,8 @@ struct NodeRecord {
     bool hasEnvironmentMetrics = false;
     bool hasAirQualityMetrics = false;
     bool hasActiveChat = false;
+    bool favorite = false; // marked by the node's owner (NodeInfo.is_favorite / set_favorite_node)
+    bool ignored = false;  // likewise is_ignored / set_ignored_node
 };
 
 static_assert(sizeof(NodeRecord) <= 192, "NodeRecord must remain compact for non-PSRAM targets");
@@ -175,6 +177,7 @@ class NodeStore
     NodeMutation updateLastHeard(NodeId id, uint32_t now);
     NodeMutation markBadKey(NodeId id);
     NodeMutation setActiveChat(NodeId id, bool active);
+    NodeMutation setFavoriteIgnored(NodeId id, bool favorite, bool ignored);
     NodeMutation remove(NodeId id);
 
     NodeId selectPurgeCandidate(NodeId incoming, NodeId ownNode, uint32_t now) const;
