@@ -241,6 +241,261 @@ const Field telemetryFields[] = {
     F_BOOL(Telemetry, health_screen_enabled, "Show on screen"),
 };
 
+using Mqtt = meshtastic_ModuleConfig_MQTTConfig;
+using ExtNotification = meshtastic_ModuleConfig_ExternalNotificationConfig;
+using StoreForward = meshtastic_ModuleConfig_StoreForwardConfig;
+using RangeTest = meshtastic_ModuleConfig_RangeTestConfig;
+using NeighborInfo = meshtastic_ModuleConfig_NeighborInfoConfig;
+using Detection = meshtastic_ModuleConfig_DetectionSensorConfig;
+using Canned = meshtastic_ModuleConfig_CannedMessageConfig;
+using Serial = meshtastic_ModuleConfig_SerialConfig;
+using Pax = meshtastic_ModuleConfig_PaxcounterConfig;
+using Ambient = meshtastic_ModuleConfig_AmbientLightingConfig;
+using RemoteHw = meshtastic_ModuleConfig_RemoteHardwareConfig;
+using Traffic = meshtastic_ModuleConfig_TrafficManagementConfig;
+using Status = meshtastic_ModuleConfig_StatusMessageConfig;
+using Tak = meshtastic_ModuleConfig_TAKConfig;
+using Beacon = meshtastic_ModuleConfig_MeshBeaconConfig;
+using Audio = meshtastic_ModuleConfig_AudioConfig;
+
+const Choice triggerTypes[] = {
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_LOGIC_LOW, "Low level"},
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_LOGIC_HIGH, "High level"},
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_FALLING_EDGE, "Falling edge"},
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_RISING_EDGE, "Rising edge"},
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_EITHER_EDGE_ACTIVE_LOW, "Either edge, active low"},
+    {meshtastic_ModuleConfig_DetectionSensorConfig_TriggerType_EITHER_EDGE_ACTIVE_HIGH, "Either edge, active high"},
+};
+
+const Choice serialBauds[] = {
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_DEFAULT, "Default"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_1200, "1200"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_2400, "2400"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_4800, "4800"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_9600, "9600"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_19200, "19200"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_38400, "38400"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_57600, "57600"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_115200, "115200"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_230400, "230400"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_460800, "460800"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Baud_BAUD_921600, "921600"},
+};
+
+const Choice serialModes[] = {
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_DEFAULT, "Default"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_SIMPLE, "Simple"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_PROTO, "Protobuf"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_TEXTMSG, "Text messages"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_NMEA, "NMEA"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_CALTOPO, "CalTopo"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_WS85, "WS85"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_VE_DIRECT, "VE.Direct"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_MS_CONFIG, "MS config"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_LOG, "Log"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_LOGTEXT, "Log text"},
+    {meshtastic_ModuleConfig_SerialConfig_Serial_Mode_MODBUS, "Modbus"},
+};
+
+const Choice audioBitrates[] = {
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_DEFAULT, "Default"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_3200, "3200"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_2400, "2400"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_1600, "1600"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_1400, "1400"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_1300, "1300"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_1200, "1200"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_700, "700"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_700B, "700B"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_700C, "700C"},
+    {meshtastic_ModuleConfig_AudioConfig_Audio_Baud_CODEC2_450, "450"},
+};
+
+const Choice takTeams[] = {
+    {meshtastic_Team_Unspecifed_Color, "Unspecified"},
+    {meshtastic_Team_White, "White"},
+    {meshtastic_Team_Yellow, "Yellow"},
+    {meshtastic_Team_Orange, "Orange"},
+    {meshtastic_Team_Magenta, "Magenta"},
+    {meshtastic_Team_Red, "Red"},
+    {meshtastic_Team_Maroon, "Maroon"},
+    {meshtastic_Team_Purple, "Purple"},
+    {meshtastic_Team_Dark_Blue, "Dark blue"},
+    {meshtastic_Team_Blue, "Blue"},
+    {meshtastic_Team_Cyan, "Cyan"},
+    {meshtastic_Team_Teal, "Teal"},
+    {meshtastic_Team_Green, "Green"},
+    {meshtastic_Team_Dark_Green, "Dark green"},
+    {meshtastic_Team_Brown, "Brown"},
+};
+
+const Choice takRoles[] = {
+    {meshtastic_MemberRole_Unspecifed, "Unspecified"},
+    {meshtastic_MemberRole_TeamMember, "Team member"},
+    {meshtastic_MemberRole_TeamLead, "Team lead"},
+    {meshtastic_MemberRole_HQ, "HQ"},
+    {meshtastic_MemberRole_Sniper, "Sniper"},
+    {meshtastic_MemberRole_Medic, "Medic"},
+    {meshtastic_MemberRole_ForwardObserver, "Forward observer"},
+    {meshtastic_MemberRole_RTO, "RTO"},
+    {meshtastic_MemberRole_K9, "K9"},
+};
+
+const Field mqttFields[] = {
+    F_BOOL(Mqtt, enabled, "MQTT"),
+    F_TEXT(Mqtt, address, "Server"),
+    F_TEXT(Mqtt, username, "User"),
+    F_SECRET(Mqtt, password, "Password"),
+    F_TEXT(Mqtt, root, "Root topic"),
+    F_BOOL(Mqtt, encryption_enabled, "Encrypted uplink"),
+    F_BOOL(Mqtt, json_enabled, "JSON"),
+    F_BOOL(Mqtt, tls_enabled, "TLS"),
+    F_BOOL(Mqtt, proxy_to_client_enabled, "Through the phone (proxy)"),
+    F_HEADER("Map report"),
+    F_BOOL(Mqtt, map_reporting_enabled, "Report to the map"),
+    F_BOOL(Mqtt, map_report_settings.should_report_location, "Include location"),
+    F_INTERVAL(Mqtt, map_report_settings.publish_interval_secs, "Every", 3600, 1),
+    F_NUMBER(Mqtt, map_report_settings.position_precision, "Position precision (bits)", 0, 32, nullptr),
+};
+
+const Field extNotificationFields[] = {
+    F_BOOL(ExtNotification, enabled, "External notification"),
+    F_BOOL(ExtNotification, alert_message, "On message: output"),
+    F_BOOL(ExtNotification, alert_message_buzzer, "On message: buzzer"),
+    F_BOOL(ExtNotification, alert_message_vibra, "On message: vibration"),
+    F_BOOL(ExtNotification, alert_bell, "On bell: output"),
+    F_BOOL(ExtNotification, alert_bell_buzzer, "On bell: buzzer"),
+    F_BOOL(ExtNotification, alert_bell_vibra, "On bell: vibration"),
+    F_NUMBER(ExtNotification, output_ms, "Output on for", 0, 60000, "ms"),
+    F_NUMBER(ExtNotification, nag_timeout, "Repeat for (0 = once)", 0, 3600, "s"),
+    F_HEADER("Hardware"),
+    F_BOOL(ExtNotification, active, "Output active high"),
+    F_BOOL(ExtNotification, use_pwm, "Buzzer via PWM"),
+    F_BOOL(ExtNotification, use_i2s_as_buzzer, "Buzzer via I2S"),
+    F_NUMBER(ExtNotification, output, "Output GPIO", 0, 255, nullptr),
+    F_NUMBER(ExtNotification, output_buzzer, "Buzzer GPIO", 0, 255, nullptr),
+    F_NUMBER(ExtNotification, output_vibra, "Vibration GPIO", 0, 255, nullptr),
+};
+
+const Field storeForwardFields[] = {
+    F_BOOL(StoreForward, enabled, "Store & forward"),
+    F_BOOL(StoreForward, is_server, "Server"),
+    F_BOOL(StoreForward, heartbeat, "Heartbeat"),
+    F_NUMBER(StoreForward, records, "Records (0 = default)", 0, 100000, nullptr),
+    F_NUMBER(StoreForward, history_return_max, "Max. returned (0 = default)", 0, 10000, nullptr),
+    F_INTERVAL(StoreForward, history_return_window, "Return window", 60, 1),
+};
+
+const Field rangeTestFields[] = {
+    F_BOOL(RangeTest, enabled, "Range test"),
+    F_INTERVAL(RangeTest, sender, "Send every", 15, 2),
+    F_BOOL(RangeTest, save, "Save to file"),
+    F_BOOL(RangeTest, clear_on_reboot, "Clear file on reboot"),
+};
+
+const Field neighborInfoFields[] = {
+    F_BOOL(NeighborInfo, enabled, "Neighbor info"),
+    F_INTERVAL(NeighborInfo, update_interval, "Every", 14400, 1),
+    F_BOOL(NeighborInfo, transmit_over_lora, "Send over LoRa"),
+};
+
+const Field detectionFields[] = {
+    F_BOOL(Detection, enabled, "Detection sensor"),
+    F_TEXT(Detection, name, "Name"),
+    F_NUMBER(Detection, monitor_pin, "GPIO", 0, 255, nullptr),
+    F_CHOICE(Detection, detection_trigger_type, "Trigger", triggerTypes),
+    F_BOOL(Detection, use_pullup, "Pull-up"),
+    F_BOOL(Detection, send_bell, "Send bell"),
+    F_INTERVAL(Detection, minimum_broadcast_secs, "Min. between alerts", 15, 1),
+    F_INTERVAL(Detection, state_broadcast_secs, "State every", 60, 2),
+};
+
+const Field cannedFields[] = {
+    F_BOOL(Canned, enabled, "Canned messages"),
+    F_BOOL(Canned, send_bell, "Send bell"),
+    F_TEXT(Canned, allow_input_source, "Input source"),
+    F_BOOL(Canned, rotary1_enabled, "Rotary encoder"),
+    F_BOOL(Canned, updown1_enabled, "Up/down encoder"),
+    F_NUMBER(Canned, inputbroker_pin_a, "Encoder pin A", 0, 255, nullptr),
+    F_NUMBER(Canned, inputbroker_pin_b, "Encoder pin B", 0, 255, nullptr),
+    F_NUMBER(Canned, inputbroker_pin_press, "Encoder press pin", 0, 255, nullptr),
+};
+
+const Field serialFields[] = {
+    F_BOOL(Serial, enabled, "Serial module"),
+    F_CHOICE(Serial, mode, "Mode", serialModes),
+    F_CHOICE(Serial, baud, "Speed", serialBauds),
+    F_BOOL(Serial, echo, "Echo"),
+    F_NUMBER(Serial, timeout, "Timeout (0 = default)", 0, 60000, "ms"),
+    F_NUMBER(Serial, rxd, "RX GPIO", 0, 255, nullptr),
+    F_NUMBER(Serial, txd, "TX GPIO", 0, 255, nullptr),
+    F_BOOL(Serial, override_console_serial_port, "Use the console port"),
+};
+
+const Field paxFields[] = {
+    F_BOOL(Pax, enabled, "Paxcounter"),
+    F_INTERVAL(Pax, paxcounter_update_interval, "Every", 60, 1),
+    F_NUMBER(Pax, wifi_threshold, "Wi-Fi threshold (0 = default)", -120, 0, "dBm"),
+    F_NUMBER(Pax, ble_threshold, "BLE threshold (0 = default)", -120, 0, "dBm"),
+};
+
+const Field ambientFields[] = {
+    F_BOOL(Ambient, led_state, "LED on"),
+    F_NUMBER(Ambient, current, "Current", 0, 31, "mA"),
+    F_NUMBER(Ambient, red, "Red", 0, 255, nullptr),
+    F_NUMBER(Ambient, green, "Green", 0, 255, nullptr),
+    F_NUMBER(Ambient, blue, "Blue", 0, 255, nullptr),
+};
+
+const Field remoteHardwareFields[] = {
+    F_BOOL(RemoteHw, enabled, "Remote hardware"),
+    F_BOOL(RemoteHw, allow_undefined_pin_access, "Allow undefined pins"),
+};
+
+const Field trafficFields[] = {
+    F_INTERVAL(Traffic, position_min_interval_secs, "Min. between positions", 15, 2),
+    F_NUMBER(Traffic, nodeinfo_direct_response_max_hops, "Node info answer max. hops (0 = off)", 0, 7, nullptr),
+    F_INTERVAL(Traffic, rate_limit_window_secs, "Rate limit window", 15, 2),
+    F_NUMBER(Traffic, rate_limit_max_packets, "Max. packets per window", 0, 10000, nullptr),
+    F_NUMBER(Traffic, unknown_packet_threshold, "Unknown packet threshold (0 = off)", 0, 10000, nullptr),
+};
+
+const Field statusFields[] = {
+    F_TEXT(Status, node_status, "Node status"),
+};
+
+const Field takFields[] = {
+    F_CHOICE(Tak, team, "Team", takTeams),
+    F_CHOICE(Tak, role, "Role", takRoles),
+};
+
+const Field beaconFields[] = {
+    F_FLAG(Beacon, flags, "Listen for beacons", meshtastic_ModuleConfig_MeshBeaconConfig_Flags_FLAG_LISTEN_ENABLED),
+    F_FLAG(Beacon, flags, "Send beacons", meshtastic_ModuleConfig_MeshBeaconConfig_Flags_FLAG_BROADCAST_ENABLED),
+    F_FLAG(Beacon, flags, "Legacy split", meshtastic_ModuleConfig_MeshBeaconConfig_Flags_FLAG_LEGACY_SPLIT),
+    F_TEXT(Beacon, broadcast_message, "Message"),
+    F_INTERVAL(Beacon, broadcast_interval_secs, "Every", 60, 1),
+};
+
+const Field audioFields[] = {
+    F_BOOL(Audio, codec2_enabled, "Codec2 audio"),
+    F_CHOICE(Audio, bitrate, "Bitrate", audioBitrates),
+    F_NUMBER(Audio, ptt_pin, "PTT GPIO", 0, 255, nullptr),
+    F_NUMBER(Audio, i2s_ws, "I2S WS GPIO", 0, 255, nullptr),
+    F_NUMBER(Audio, i2s_sd, "I2S SD GPIO", 0, 255, nullptr),
+    F_NUMBER(Audio, i2s_din, "I2S DIN GPIO", 0, 255, nullptr),
+    F_NUMBER(Audio, i2s_sck, "I2S SCK GPIO", 0, 255, nullptr),
+};
+
+bool fixupMqtt(void *values, bool outgoing, std::string &)
+{
+    auto &m = *static_cast<Mqtt *>(values);
+    if (!outgoing)
+        m.has_map_report_settings = m.map_reporting_enabled || m.map_report_settings.publish_interval_secs ||
+                                    m.map_report_settings.position_precision || m.map_report_settings.should_report_location;
+    return true;
+}
+
 bool fixupNetwork(void *values, bool outgoing, std::string &)
 {
     auto &n = *static_cast<Network *>(values);
@@ -295,6 +550,22 @@ const AdvancedSettings::Section sections[] = {
     SECTION("Bluetooth", false, meshtastic_Config_bluetooth_tag, bluetoothFields, fixupBluetooth),
     SECTION("Security", false, meshtastic_Config_security_tag, securityFields, fixupSecurity),
     SECTION("Telemetry", true, meshtastic_ModuleConfig_telemetry_tag, telemetryFields, nullptr),
+    SECTION("MQTT", true, meshtastic_ModuleConfig_mqtt_tag, mqttFields, fixupMqtt),
+    SECTION("External notification", true, meshtastic_ModuleConfig_external_notification_tag, extNotificationFields, nullptr),
+    SECTION("Neighbor info", true, meshtastic_ModuleConfig_neighbor_info_tag, neighborInfoFields, nullptr),
+    SECTION("Store & forward", true, meshtastic_ModuleConfig_store_forward_tag, storeForwardFields, nullptr),
+    SECTION("Range test", true, meshtastic_ModuleConfig_range_test_tag, rangeTestFields, nullptr),
+    SECTION("Detection sensor", true, meshtastic_ModuleConfig_detection_sensor_tag, detectionFields, nullptr),
+    SECTION("Canned messages", true, meshtastic_ModuleConfig_canned_message_tag, cannedFields, nullptr),
+    SECTION("Serial", true, meshtastic_ModuleConfig_serial_tag, serialFields, nullptr),
+    SECTION("Paxcounter", true, meshtastic_ModuleConfig_paxcounter_tag, paxFields, nullptr),
+    SECTION("Ambient lighting", true, meshtastic_ModuleConfig_ambient_lighting_tag, ambientFields, nullptr),
+    SECTION("Remote hardware", true, meshtastic_ModuleConfig_remote_hardware_tag, remoteHardwareFields, nullptr),
+    SECTION("Traffic management", true, meshtastic_ModuleConfig_traffic_management_tag, trafficFields, nullptr),
+    SECTION("Status message", true, meshtastic_ModuleConfig_statusmessage_tag, statusFields, nullptr),
+    SECTION("TAK", true, meshtastic_ModuleConfig_tak_tag, takFields, nullptr),
+    SECTION("Mesh beacon", true, meshtastic_ModuleConfig_mesh_beacon_tag, beaconFields, nullptr),
+    SECTION("Audio", true, meshtastic_ModuleConfig_audio_tag, audioFields, nullptr),
 };
 
 #undef SECTION
@@ -312,7 +583,13 @@ void AdvancedSettings::init(void)
     lv_obj_set_style_pad_row(menu, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_flex_flow(menu, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(menu, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    for (const Section &section : sections) {
+    for (size_t i = 0; i < sizeof(sections) / sizeof(sections[0]); i++) {
+        const Section &section = sections[i];
+        if (i == 0 || section.module != sections[i - 1].module) {
+            lv_obj_t *heading = createLabel(menu, section.module ? _("Modules") : _("Configuration"));
+            lv_obj_set_style_text_color(heading, lv_palette_main(LV_PALETTE_GREEN), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_top(heading, i ? 6 : 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
         lv_obj_t *button = createMenuButton(menu, _(section.title), onSection, this);
         lv_obj_set_user_data(button, (void *)&section);
     }
@@ -378,6 +655,38 @@ void *AdvancedSettings::values(const Section &section, size_t &size, bool &recei
         switch (section.tag) {
         case meshtastic_ModuleConfig_telemetry_tag:
             KEEP(modules, telemetry);
+        case meshtastic_ModuleConfig_mqtt_tag:
+            KEEP(modules, mqtt);
+        case meshtastic_ModuleConfig_external_notification_tag:
+            KEEP(modules, external_notification);
+        case meshtastic_ModuleConfig_neighbor_info_tag:
+            KEEP(modules, neighbor_info);
+        case meshtastic_ModuleConfig_store_forward_tag:
+            KEEP(modules, store_forward);
+        case meshtastic_ModuleConfig_range_test_tag:
+            KEEP(modules, range_test);
+        case meshtastic_ModuleConfig_detection_sensor_tag:
+            KEEP(modules, detection_sensor);
+        case meshtastic_ModuleConfig_canned_message_tag:
+            KEEP(modules, canned_message);
+        case meshtastic_ModuleConfig_serial_tag:
+            KEEP(modules, serial);
+        case meshtastic_ModuleConfig_paxcounter_tag:
+            KEEP(modules, paxcounter);
+        case meshtastic_ModuleConfig_ambient_lighting_tag:
+            KEEP(modules, ambient_lighting);
+        case meshtastic_ModuleConfig_remote_hardware_tag:
+            KEEP(modules, remote_hardware);
+        case meshtastic_ModuleConfig_traffic_management_tag:
+            KEEP(modules, traffic_management);
+        case meshtastic_ModuleConfig_statusmessage_tag:
+            KEEP(modules, statusmessage);
+        case meshtastic_ModuleConfig_tak_tag:
+            KEEP(modules, tak);
+        case meshtastic_ModuleConfig_mesh_beacon_tag:
+            KEEP(modules, mesh_beacon);
+        case meshtastic_ModuleConfig_audio_tag:
+            KEEP(modules, audio);
         }
     }
 #undef KEEP
@@ -464,6 +773,7 @@ void AdvancedSettings::apply(void)
         return;
     }
     memcpy(stored, edited.data(), size);
+    refreshView(*current, stored);
     ILOG_INFO("advanced settings: %s sent", current->title);
     setStatus(_("Saved. The node restarts if the change needs it."), false);
 }
@@ -554,6 +864,42 @@ void AdvancedSettings::onFixedSet(lv_event_t *e)
 void AdvancedSettings::onFixedRemove(lv_event_t *e)
 {
     static_cast<AdvancedSettings *>(lv_event_get_user_data(e))->fixedPosition(false);
+}
+
+/**
+ * @brief hand the applied values to the view as if the node had sent them, so the rest of the UI
+ *        (home screen buttons, basic settings labels) shows them
+ */
+void AdvancedSettings::refreshView(const Section &section, const void *values)
+{
+    if (!section.module) {
+        switch (section.tag) {
+        case meshtastic_Config_device_tag:
+            view.updateDeviceConfig(*static_cast<const meshtastic_Config_DeviceConfig *>(values));
+            break;
+        case meshtastic_Config_position_tag:
+            view.updatePositionConfig(*static_cast<const meshtastic_Config_PositionConfig *>(values));
+            break;
+        case meshtastic_Config_power_tag:
+            view.updatePowerConfig(*static_cast<const meshtastic_Config_PowerConfig *>(values));
+            break;
+        case meshtastic_Config_network_tag:
+            view.updateNetworkConfig(*static_cast<const meshtastic_Config_NetworkConfig *>(values));
+            break;
+        case meshtastic_Config_lora_tag:
+            view.updateLoRaConfig(*static_cast<const meshtastic_Config_LoRaConfig *>(values));
+            break;
+        case meshtastic_Config_bluetooth_tag:
+            view.updateBluetoothConfig(*static_cast<const meshtastic_Config_BluetoothConfig *>(values));
+            break;
+        default: // security: nothing else on screen shows it
+            break;
+        }
+    } else if (section.tag == meshtastic_ModuleConfig_mqtt_tag) {
+        view.updateMQTTModule(*static_cast<const meshtastic_ModuleConfig_MQTTConfig *>(values));
+    } else if (section.tag == meshtastic_ModuleConfig_external_notification_tag) {
+        view.updateExtNotificationModule(*static_cast<const meshtastic_ModuleConfig_ExternalNotificationConfig *>(values));
+    }
 }
 
 void AdvancedSettings::setStatus(const char *text, bool error)

@@ -29,6 +29,7 @@ class AdvancedSettings
     void keyboard(lv_obj_t *textarea, bool numeric);
     void *values(const Section &section, size_t &size, bool &received) const;
     void setStatus(const char *text, bool error);
+    void refreshView(const Section &section, const void *values);
     void addFixedPosition(void);
     void fixedPosition(bool set);
 
