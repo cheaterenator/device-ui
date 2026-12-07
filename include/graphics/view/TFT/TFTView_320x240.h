@@ -68,6 +68,10 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateMetrics(uint32_t nodeNum, const meshtastic_DeviceMetrics &metrics) override;
     void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) override;
     void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) override;
+    void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) override;
+#ifdef meshtastic_Telemetry_local_stats_extended_tag
+    void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) override;
+#endif
     void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) override;
     void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr) override;
     void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) override;
@@ -297,6 +301,17 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateTheme(void);
     void ui_events_init(void);
     void ui_set_active(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
+
+    // Node Stats tool (TFTView_320x240_NodeStats.cpp): LocalStats / LocalStatsExtended per node
+    void nodeStatsInit(void);
+    void nodeStatsTouch(NodeId id);
+    void nodeStatsRefreshChoices(void);
+    void nodeStatsRender(void);
+    void nodeStatsRequest(NodeId id);
+    static void ui_event_node_stats(lv_event_t *e);
+    static void ui_event_node_stats_dropdown(lv_event_t *e);
+    static void ui_event_node_stats_refresh(lv_event_t *e);
+    static void timer_event_node_stats(lv_timer_t *timer);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
     void focusActivePanel(void);
     void restoreActivePanelFocus(void);
@@ -620,4 +635,24 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     bool mapFilterPublicationValid = false;
     bool virtualNodeListInputVisibilityKnown = false;
     bool virtualNodeListInputHadVisibleNodes = false;
+
+    struct NodeStatsEntry {
+        meshtastic_LocalStats stats = meshtastic_LocalStats_init_zero;
+        uint32_t statsTick = 0; // lv_tick_get() of the last LocalStats; 0: none yet
+#ifdef meshtastic_Telemetry_local_stats_extended_tag
+        meshtastic_LocalStatsExtended extended = meshtastic_LocalStatsExtended_init_zero;
+        uint32_t extendedTick = 0; // likewise for LocalStatsExtended
+#endif
+        uint32_t lastTick = 0; // newest of the above, for eviction
+    };
+    std::unordered_map<NodeId, NodeStatsEntry> nodeStats; // nodes that reported stats, capped
+    std::vector<NodeId> nodeStatsChoices;                 // node of each dropdown entry
+    NodeId nodeStatsShown = 0;                            // node shown in the panel
+    uint32_t nodeStatsRequestTick = 0;                    // when the shown node was last asked; 0: not waiting
+    lv_obj_t *nodeStatsButton = nullptr;
+    lv_obj_t *nodeStatsPanel = nullptr;
+    lv_obj_t *nodeStatsTopPanel = nullptr;
+    lv_obj_t *nodeStatsDropdown = nullptr;
+    lv_obj_t *nodeStatsRefreshButton = nullptr;
+    lv_obj_t *nodeStatsTable = nullptr;
 };

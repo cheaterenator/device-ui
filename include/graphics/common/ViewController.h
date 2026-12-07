@@ -74,6 +74,9 @@ class ViewController
     virtual void removeTextMessages(uint32_t from, uint32_t to, uint8_t ch);
     virtual bool requestPosition(uint32_t to, uint8_t ch, uint32_t requestId);
     virtual void traceRoute(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId);
+    // ask a node for its LocalStats (variant = meshtastic_Telemetry_local_stats_tag) or, on fw+ firmware,
+    // its LocalStatsExtended; the reply arrives as ordinary telemetry
+    virtual bool requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant);
 
     // helpers
     virtual bool sendAdminMessage(meshtastic_AdminMessage &config, uint32_t nodeId);

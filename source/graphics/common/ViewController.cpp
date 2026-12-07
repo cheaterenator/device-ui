@@ -574,6 +574,17 @@ bool ViewController::send(uint32_t to, meshtastic_PortNum portnum, const meshtas
 /**
  * generic send method for sending meshpackets with encoded payload
  */
+bool ViewController::requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant)
+{
+    ILOG_DEBUG("sending telemetry request variant %u to 0x%08x", (unsigned)variant, to);
+    // the variant tag alone tells the node what to send; its fields stay empty
+    meshtastic_Telemetry request = meshtastic_Telemetry_init_zero;
+    request.which_variant = variant;
+    meshtastic_Data_payload_t payload;
+    payload.size = pb_encode_to_bytes(payload.bytes, DATA_PAYLOAD_LEN, &meshtastic_Telemetry_msg, &request);
+    return send(to, ch, hopLimit, 0, meshtastic_PortNum_TELEMETRY_APP, true, false, payload.bytes, payload.size);
+}
+
 bool ViewController::send(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId, meshtastic_PortNum portnum, bool wantRsp,
                           bool usePkc, const unsigned char bytes[meshtastic_Constants_DATA_PAYLOAD_LEN], size_t len)
 {
@@ -1056,9 +1067,15 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
                 return false;
             }
             case meshtastic_Telemetry_local_stats_tag: {
-                ILOG_DEBUG("meshtastic_Telemetry_local_stats_tag not implemented!");
+                view->updateLocalStats(p.from, telemetry.variant.local_stats);
                 return false;
             }
+#ifdef meshtastic_Telemetry_local_stats_extended_tag
+            case meshtastic_Telemetry_local_stats_extended_tag: {
+                view->updateLocalStatsExtended(p.from, telemetry.variant.local_stats_extended);
+                return false;
+            }
+#endif
             default:
                 ILOG_ERROR("unhandled telemetry variant: %u", telemetry.which_variant);
                 return false;

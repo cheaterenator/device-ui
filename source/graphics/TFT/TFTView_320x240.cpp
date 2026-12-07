@@ -1699,6 +1699,7 @@ void TFTView_320x240::ui_events_init(void)
     lv_obj_add_event_cb(objects.signal_scanner_start_button, ui_event_signal_scanner_start, LV_EVENT_ALL, 0);
     lv_obj_add_event_cb(objects.trace_route_to_button, ui_event_trace_route_to, LV_EVENT_CLICKED, 0);
     lv_obj_add_event_cb(objects.trace_route_start_button, ui_event_trace_route_start, LV_EVENT_CLICKED, 0);
+    nodeStatsInit(); // Tools > Node Stats, built in code (TFTView_320x240_NodeStats.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -4642,6 +4643,12 @@ void TFTView_320x240::writePacketLog(const meshtastic_MeshPacket &p)
         {65, "store forward"}, {66, "range test"},     {67, "telemetry"},      {68, "ZPS"},        {69, "simulator"},
         {70, "tracert"},       {71, "neighbor info"},  {72, "atax"},           {73, "map report"}, {74, "power stress"},
         {256, "private"},      {257, "atax forwarder"}};
+    auto portName = [](uint32_t portnum) {
+        if (portnum == 354)
+            return "fw+"; // fw+ firmware's private OnDemand port
+        auto it = name.find(portnum);
+        return it != name.end() ? it->second : "other";
+    };
 
     // ignore admin packages initiated by us
     if (p.from == ownNode && p.decoded.portnum == meshtastic_PortNum_ADMIN_APP)
@@ -4674,11 +4681,10 @@ void TFTView_320x240::writePacketLog(const meshtastic_MeshPacket &p)
 
     char buf[256];
     if (p.to == 0xffffffff)
-        sprintf(buf, "%s: ch%d %s:%04x->all: %s", timebuf, p.channel, from, p.from & 0xffff,
-                name[p.decoded.portnum]); // note: this may crash if there's a new portnum not in this map...
+        sprintf(buf, "%s: ch%d %s:%04x->all: %s", timebuf, p.channel, from, p.from & 0xffff, portName(p.decoded.portnum));
     else
         sprintf(buf, "%s: ch%d %s:%04x->%s%04x: %s", timebuf, p.channel, from, p.from & 0xffff, p.to == ownNode ? "*" : "",
-                p.to & 0xffff, name[p.decoded.portnum]);
+                p.to & 0xffff, portName(p.decoded.portnum));
 
     if (p.decoded.portnum == meshtastic_PortNum_TELEMETRY_APP) {
         meshtastic_Telemetry telemetry;
@@ -4703,8 +4709,15 @@ void TFTView_320x240::writePacketLog(const meshtastic_MeshPacket &p)
                 break;
             }
             case meshtastic_Telemetry_local_stats_tag: {
-                strcat(buf, " dev"); // bug in firmware that this is local?
+                strcat(buf, " stats");
+                break;
             }
+#ifdef meshtastic_Telemetry_local_stats_extended_tag
+            case meshtastic_Telemetry_local_stats_extended_tag: {
+                strcat(buf, " stats+");
+                break;
+            }
+#endif
             default:
                 break;
             }

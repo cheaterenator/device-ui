@@ -90,6 +90,10 @@ class MeshtasticView : public DeviceGUI
     virtual void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) {}
     virtual void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) {}
     virtual void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) {}
+    virtual void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) {}
+#ifdef meshtastic_Telemetry_local_stats_extended_tag // firmware with the fw+ LocalStatsExtended telemetry
+    virtual void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) {}
+#endif
     virtual void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr);
     virtual void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) {}
     virtual void updateConnectionStatus(const meshtastic_DeviceConnectionStatus &status) {}
