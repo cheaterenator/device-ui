@@ -114,6 +114,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateModuleConfig(const meshtastic_ModuleConfig &cfg) override;
     void notifyClient(const meshtastic_ClientNotification &notification) override;
     void updateLockdownStatus(const meshtastic_LockdownStatus &status) override;
+    void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) override;
     void updateFileinfo(const meshtastic_FileInfo &fileinfo) override {}
     void updateRingtone(const char rtttl[231]) override;
 
@@ -333,6 +334,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
 
     // Settings > Advanced (AdvancedSettings.cpp)
     void advancedSettingsInit(void);
+    bool advancedSettingsRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
     // Tools > Node details (NodeDetailsPanel.cpp)
     void nodeDetailsInit(void);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);

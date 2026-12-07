@@ -4,6 +4,7 @@
 
 #include "lv_i18n.h"
 #include "lvgl.h"
+#include "meshtastic/mesh.pb.h"
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -61,6 +62,51 @@ inline void formatFreeOfTotal(char *buf, size_t len, uint32_t free, uint32_t tot
     formatBytes(f, sizeof(f), free);
     formatBytes(t, sizeof(t), total);
     snprintf(buf, len, "%s / %s", f, t);
+}
+
+// name of a Routing.Error, nullptr for one this list does not know
+inline const char *routingErrorName(uint32_t error)
+{
+    switch (error) {
+    case meshtastic_Routing_Error_NONE:
+        return "NONE";
+    case meshtastic_Routing_Error_NO_ROUTE:
+        return "NO_ROUTE";
+    case meshtastic_Routing_Error_GOT_NAK:
+        return "GOT_NAK";
+    case meshtastic_Routing_Error_TIMEOUT:
+        return "TIMEOUT";
+    case meshtastic_Routing_Error_NO_INTERFACE:
+        return "NO_INTERFACE";
+    case meshtastic_Routing_Error_MAX_RETRANSMIT:
+        return "MAX_RETRANSMIT";
+    case meshtastic_Routing_Error_NO_CHANNEL:
+        return "NO_CHANNEL";
+    case meshtastic_Routing_Error_TOO_LARGE:
+        return "TOO_LARGE";
+    case meshtastic_Routing_Error_NO_RESPONSE:
+        return "NO_RESPONSE";
+    case meshtastic_Routing_Error_DUTY_CYCLE_LIMIT:
+        return "DUTY_CYCLE_LIMIT";
+    case meshtastic_Routing_Error_BAD_REQUEST:
+        return "BAD_REQUEST";
+    case meshtastic_Routing_Error_NOT_AUTHORIZED:
+        return "NOT_AUTHORIZED";
+    case meshtastic_Routing_Error_PKI_FAILED:
+        return "PKI_FAILED";
+    case meshtastic_Routing_Error_PKI_UNKNOWN_PUBKEY:
+        return "PKI_UNKNOWN_PUBKEY";
+    case meshtastic_Routing_Error_ADMIN_BAD_SESSION_KEY:
+        return "ADMIN_BAD_SESSION_KEY";
+    case meshtastic_Routing_Error_ADMIN_PUBLIC_KEY_UNAUTHORIZED:
+        return "ADMIN_KEY_UNAUTHORIZED";
+    case meshtastic_Routing_Error_RATE_LIMIT_EXCEEDED:
+        return "RATE_LIMIT_EXCEEDED";
+    case meshtastic_Routing_Error_PKI_SEND_FAIL_PUBLIC_KEY:
+        return "PKI_SEND_FAIL_PUBLIC_KEY";
+    default:
+        return nullptr;
+    }
 }
 
 /**

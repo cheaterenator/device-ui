@@ -2845,6 +2845,14 @@ static lv_i18n_phrase_t pl_singulars[] = {
     {"White", "Biały"},
     {"Wi-Fi threshold (0 = default)", "Próg Wi-Fi (0 = domyślny)"},
     {"Yellow", "Żółty"},
+    {"Asking the node for this configuration...", "Pobieram tę konfigurację z węzła..."},
+    {"Renewing the admin session...", "Odnawiam sesję admina..."},
+    {"Sent to the node; waiting for its confirmation...", "Wysłano do węzła; czekam na potwierdzenie..."},
+    {"The node took the change; it restarts if the change needs it.", "Węzeł przyjął zmianę; zrestartuje się, jeśli zmiana tego wymaga."},
+    {"The node does not accept this node's key as an admin key.", "Węzeł nie uznaje klucza tego węzła za klucz admina."},
+    {"The admin session expired; apply again.", "Sesja admina wygasła; zastosuj ponownie."},
+    {"The node's public key is not known yet.", "Klucz publiczny węzła nie jest jeszcze znany."},
+    {"No answer from the node.", "Brak odpowiedzi od węzła."},
     {NULL, NULL} // End mark
 };
 

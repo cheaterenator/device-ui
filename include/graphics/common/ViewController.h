@@ -78,6 +78,8 @@ class ViewController
     // ask a node for its LocalStats (variant = meshtastic_Telemetry_local_stats_tag) or, on fw+ firmware,
     // its LocalStatsExtended; the reply arrives as ordinary telemetry
     virtual bool requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant);
+    // admin message to another node, PKI-encrypted; answers come back through MeshtasticView::handleRemoteAdmin()
+    virtual bool sendRemoteAdmin(uint32_t to, uint8_t hopLimit, uint32_t requestId, const meshtastic_AdminMessage &admin);
 #ifdef HAS_FWPLUS_ONDEMAND
     // send a fw+ OnDemand request; answers carry requestId as their request_id
     virtual bool sendOnDemand(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,

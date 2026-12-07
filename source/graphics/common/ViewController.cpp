@@ -574,6 +574,14 @@ bool ViewController::send(uint32_t to, meshtastic_PortNum portnum, const meshtas
 /**
  * generic send method for sending meshpackets with encoded payload
  */
+bool ViewController::sendRemoteAdmin(uint32_t to, uint8_t hopLimit, uint32_t requestId, const meshtastic_AdminMessage &admin)
+{
+    meshtastic_Data_payload_t payload;
+    payload.size = pb_encode_to_bytes(payload.bytes, DATA_PAYLOAD_LEN, &meshtastic_AdminMessage_msg, &admin);
+    // remote admin is PKI-only on current firmware; that also puts it on channel 0
+    return send(to, 0, hopLimit, requestId, meshtastic_PortNum_ADMIN_APP, true, true, payload.bytes, payload.size);
+}
+
 bool ViewController::requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant)
 {
     ILOG_DEBUG("sending telemetry request variant %u to 0x%08x", (unsigned)variant, to);
@@ -1207,6 +1215,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
     case meshtastic_PortNum_ADMIN_APP: {
         meshtastic_AdminMessage admin;
         if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_AdminMessage_msg, &admin)) {
+            if (p.from != myNodeNum) {
+                // another node's admin answer (remote administration): never the own node's config
+                view->handleRemoteAdmin(p.from, admin);
+                return false;
+            }
             switch (admin.which_payload_variant) {
             case meshtastic_AdminMessage_get_device_connection_status_response_tag: {
                 meshtastic_DeviceConnectionStatus &status = admin.get_device_connection_status_response;

@@ -3,7 +3,9 @@
 #include "graphics/view/TFT/AdvancedSettings.h"
 #include "fonts.h"
 #include "graphics/common/ViewController.h"
+#include "graphics/view/TFT/FwPlusFormat.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
+#include "graphics/view/TFT/NodeChooser.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -583,6 +585,16 @@ void AdvancedSettings::init(void)
     lv_obj_set_style_pad_row(menu, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_flex_flow(menu, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(menu, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    // which node the forms edit: the own one, or another one by remote administration
+    createLabel(menu, _("Node"));
+    targetDropdown = lv_dropdown_create(menu);
+    lv_obj_set_size(targetDropdown, LV_PCT(95), LV_SIZE_CONTENT);
+    add_style_drop_down_style(targetDropdown);
+    lv_obj_set_style_pad_top(targetDropdown, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(targetDropdown, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_dropdown_set_options(targetDropdown, "");
+    lv_obj_add_event_cb(targetDropdown, onTarget, LV_EVENT_VALUE_CHANGED, this);
     for (size_t i = 0; i < sizeof(sections) / sizeof(sections[0]); i++) {
         const Section &section = sections[i];
         if (i == 0 || section.module != sections[i - 1].module) {
@@ -598,14 +610,27 @@ void AdvancedSettings::init(void)
     lv_obj_set_style_pad_row(page, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_flex_flow(page, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_flag(page, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_create(onTimer, 1000, this);
 }
 
 void AdvancedSettings::open(void)
 {
     showMenu();
+    refreshTargets();
     view.ui_set_active(objects.settings_button, panel, topPanel);
-    if (lv_obj_t *first = lv_obj_get_child(menu, 0))
-        lv_group_focus_obj(first);
+    lv_group_focus_obj(targetDropdown);
+}
+
+bool AdvancedSettings::remote(void) const
+{
+    return target && target != view.ownNode;
+}
+
+void AdvancedSettings::refreshTargets(void)
+{
+    if (lv_dropdown_is_open(targetDropdown))
+        return;
+    target = fillNodeDropdown(targetDropdown, view.nodeStore, view.ownNode, target ? target : view.ownNode, targetChoices);
 }
 
 void AdvancedSettings::showMenu(void)
@@ -622,13 +647,30 @@ void AdvancedSettings::showMenu(void)
     lv_obj_scroll_to_y(panel, 0, LV_ANIM_OFF);
 }
 
-void *AdvancedSettings::values(const Section &section, size_t &size, bool &received) const
+void *AdvancedSettings::values(const Section &section, size_t &size, bool &received)
 {
-    meshtastic_LocalConfig &config = view.db.config;
-    meshtastic_LocalModuleConfig &modules = view.db.module_config;
+    bool *has = nullptr;
+    void *stored = storage(section, size, has);
+    received = has && *has;
+    if (received && !section.module && section.tag == meshtastic_Config_security_tag) {
+        // a client the firmware has not authorized gets the security config blanked: editing that would
+        // wipe the admin keys, so it counts as not received
+        received = static_cast<const meshtastic_Config_SecurityConfig *>(stored)->public_key.size == 32;
+    }
+    return stored;
+}
+
+/**
+ * @brief where a section's values are kept: the own node's copy, or the target's when administering
+ *        another node; `has` points at the matching has_ flag
+ */
+void *AdvancedSettings::storage(const Section &section, size_t &size, bool *&has)
+{
+    meshtastic_LocalConfig &config = remote() ? remoteConfig : view.db.config;
+    meshtastic_LocalModuleConfig &modules = remote() ? remoteModules : view.db.module_config;
 #define KEEP(owner, name)                                                                                                        \
     size = sizeof(owner.name);                                                                                                   \
-    received = owner.has_##name;                                                                                                 \
+    has = &owner.has_##name;                                                                                                     \
     return &owner.name
     if (!section.module) {
         switch (section.tag) {
@@ -645,11 +687,7 @@ void *AdvancedSettings::values(const Section &section, size_t &size, bool &recei
         case meshtastic_Config_bluetooth_tag:
             KEEP(config, bluetooth);
         case meshtastic_Config_security_tag:
-            size = sizeof(config.security);
-            // a client the firmware has not authorized gets the security config blanked: editing that would
-            // wipe the admin keys, so it counts as not received
-            received = config.has_security && config.security.public_key.size == 32;
-            return &config.security;
+            KEEP(config, security);
         }
     } else {
         switch (section.tag) {
@@ -691,7 +729,7 @@ void *AdvancedSettings::values(const Section &section, size_t &size, bool &recei
     }
 #undef KEEP
     size = 0;
-    received = false;
+    has = nullptr;
     return nullptr;
 }
 
@@ -711,6 +749,10 @@ void AdvancedSettings::showSection(const Section &section)
     if (stored && received) {
         form.build(page, section.fields, section.count, stored,
                    [this](lv_obj_t *textarea, bool numeric) { keyboard(textarea, numeric); });
+    } else if (stored && remote()) {
+        form.clear();
+        createLabel(page, _("Asking the node for this configuration..."));
+        requestRemote(section);
     } else {
         form.clear();
         createLabel(page, _("The node has not sent this configuration to this screen."));
@@ -723,7 +765,7 @@ void AdvancedSettings::showSection(const Section &section)
         createButton(row, _("Apply"), 90, onApply, this);
     status = createLabel(page, "");
     fixedStatus = nullptr;
-    if (!section.module && section.tag == meshtastic_Config_position_tag && received)
+    if (!section.module && section.tag == meshtastic_Config_position_tag && received && !remote())
         addFixedPosition();
     lv_obj_scroll_to_y(panel, 0, LV_ANIM_OFF);
 
@@ -758,6 +800,14 @@ void AdvancedSettings::apply(void)
     if (current->fixup)
         current->fixup(outgoing.data(), true, error);
 
+    if (remote() && (!passkeyTick || lv_tick_elaps(passkeyTick) > 240 * 1000)) {
+        // the node only takes changes with a session passkey younger than 300 s: renew it, then apply
+        applyAfterSession = true;
+        requestRemote(*current);
+        setStatus(_("Renewing the admin session..."), false);
+        return;
+    }
+
     meshtastic_AdminMessage admin = meshtastic_AdminMessage_init_zero;
     if (current->module) {
         admin.which_payload_variant = meshtastic_AdminMessage_set_module_config_tag;
@@ -767,6 +817,13 @@ void AdvancedSettings::apply(void)
         admin.which_payload_variant = meshtastic_AdminMessage_set_config_tag;
         admin.set_config.which_payload_variant = current->tag;
         memcpy(&admin.set_config.payload_variant, outgoing.data(), size);
+    }
+    if (remote()) {
+        admin.session_passkey = passkey;
+        sendRemote(admin);
+        memcpy(stored, edited.data(), size);
+        setStatus(_("Sent to the node; waiting for its confirmation..."), false);
+        return;
     }
     if (!view.controller->sendAdminMessage(admin, view.ownNode)) {
         setStatus(_("Could not send to the node."), true);
@@ -902,6 +959,146 @@ void AdvancedSettings::refreshView(const Section &section, const void *values)
     }
 }
 
+void AdvancedSettings::sendRemote(meshtastic_AdminMessage &admin)
+{
+    // an id from the generator every other device-ui request uses, to match the node's ACK/NAK
+    requestId = view.requests.addRequest(target, ResponseHandler::RemoteConfigRequest);
+    view.requests.removeRequest(requestId);
+    requestTick = lv_tick_get() | 1;
+    requestIsSet = admin.which_payload_variant == meshtastic_AdminMessage_set_config_tag ||
+                   admin.which_payload_variant == meshtastic_AdminMessage_set_module_config_tag;
+    if (!view.controller->sendRemoteAdmin(target, view.nodeHopLimit(target, 3), requestId, admin)) {
+        requestTick = 0;
+        setStatus(_("Could not send to the node."), true);
+    }
+}
+
+void AdvancedSettings::requestRemote(const Section &section)
+{
+    meshtastic_AdminMessage admin = meshtastic_AdminMessage_init_zero;
+    // ConfigType / ModuleConfigType run in the order of the Config / ModuleConfig payload tags
+    if (section.module) {
+        admin.which_payload_variant = meshtastic_AdminMessage_get_module_config_request_tag;
+        admin.get_module_config_request = (meshtastic_AdminMessage_ModuleConfigType)(section.tag - 1);
+    } else {
+        admin.which_payload_variant = meshtastic_AdminMessage_get_config_request_tag;
+        admin.get_config_request = (meshtastic_AdminMessage_ConfigType)(section.tag - 1);
+    }
+    sendRemote(admin);
+}
+
+void AdvancedSettings::remoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin)
+{
+    if (!remote() || from != target)
+        return;
+    if (admin.session_passkey.size == 8) {
+        passkey = admin.session_passkey;
+        passkeyTick = lv_tick_get() | 1;
+    }
+
+    // keep the answered section, as the own node's config is kept on download
+    const pb_size_t *which = nullptr;
+    const void *payload = nullptr;
+    bool module = false;
+    if (admin.which_payload_variant == meshtastic_AdminMessage_get_config_response_tag) {
+        which = &admin.get_config_response.which_payload_variant;
+        payload = &admin.get_config_response.payload_variant;
+    } else if (admin.which_payload_variant == meshtastic_AdminMessage_get_module_config_response_tag) {
+        which = &admin.get_module_config_response.which_payload_variant;
+        payload = &admin.get_module_config_response.payload_variant;
+        module = true;
+    } else {
+        return;
+    }
+    requestTick = 0;
+    for (const Section &section : sections) {
+        if (section.module != module || section.tag != *which)
+            continue;
+        size_t size;
+        bool *has = nullptr;
+        void *stored = storage(section, size, has);
+        if (!stored)
+            return;
+        if (applyAfterSession && current == &section) {
+            // fresh passkey for a pending apply: keep the form as edited and send it now
+            applyAfterSession = false;
+            apply();
+            return;
+        }
+        memcpy(stored, payload, size);
+        *has = true;
+        if (current == &section)
+            showSection(section);
+        return;
+    }
+}
+
+bool AdvancedSettings::routing(uint32_t from, uint32_t id, const meshtastic_Routing &routing)
+{
+    if (!requestId || id != requestId)
+        return false;
+    if (routing.which_variant != meshtastic_Routing_error_reason_tag)
+        return true;
+    if (routing.error_reason == meshtastic_Routing_Error_NONE) {
+        // the target's own ACK confirms an applied change; a get is confirmed by its answer
+        if (from == target && requestIsSet && requestTick && status) {
+            requestTick = 0;
+            setStatus(_("The node took the change; it restarts if the change needs it."), false);
+        }
+        return true;
+    }
+    requestTick = 0;
+    applyAfterSession = false;
+    char text[96];
+    switch (routing.error_reason) {
+    case meshtastic_Routing_Error_ADMIN_PUBLIC_KEY_UNAUTHORIZED:
+    case meshtastic_Routing_Error_NOT_AUTHORIZED:
+        snprintf(text, sizeof(text), "%s", _("The node does not accept this node's key as an admin key."));
+        break;
+    case meshtastic_Routing_Error_ADMIN_BAD_SESSION_KEY:
+        passkeyTick = 0;
+        snprintf(text, sizeof(text), "%s", _("The admin session expired; apply again."));
+        break;
+    case meshtastic_Routing_Error_PKI_SEND_FAIL_PUBLIC_KEY:
+    case meshtastic_Routing_Error_PKI_UNKNOWN_PUBKEY:
+        snprintf(text, sizeof(text), "%s", _("The node's public key is not known yet."));
+        break;
+    default: {
+        const char *name = routingErrorName(routing.error_reason);
+        snprintf(text, sizeof(text), _("Failed: %s"), name ? name : "?");
+        break;
+    }
+    }
+    setStatus(text, true);
+    return true;
+}
+
+void AdvancedSettings::onTarget(lv_event_t *e)
+{
+    AdvancedSettings *self = static_cast<AdvancedSettings *>(lv_event_get_user_data(e));
+    uint32_t index = lv_dropdown_get_selected(self->targetDropdown);
+    if (index >= self->targetChoices.size() || self->targetChoices[index] == self->target)
+        return;
+    // another node: start over, nothing of the previous one's config or session applies
+    self->target = self->targetChoices[index];
+    self->remoteConfig = meshtastic_LocalConfig_init_zero;
+    self->remoteModules = meshtastic_LocalModuleConfig_init_zero;
+    self->passkeyTick = 0;
+    self->requestTick = 0;
+    self->requestId = 0;
+    self->applyAfterSession = false;
+}
+
+void AdvancedSettings::onTimer(lv_timer_t *timer)
+{
+    AdvancedSettings *self = static_cast<AdvancedSettings *>(lv_timer_get_user_data(timer));
+    if (self->requestTick && lv_tick_elaps(self->requestTick) > 90 * 1000) {
+        self->requestTick = 0;
+        self->applyAfterSession = false;
+        self->setStatus(_("No answer from the node."), true);
+    }
+}
+
 void AdvancedSettings::setStatus(const char *text, bool error)
 {
     if (!status)
@@ -970,6 +1167,17 @@ void TFTView_320x240::advancedSettingsInit(void)
 {
     advancedSettings = new AdvancedSettings(*this);
     advancedSettings->init();
+}
+
+bool TFTView_320x240::advancedSettingsRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing)
+{
+    return advancedSettings && advancedSettings->routing(from, id, routing);
+}
+
+void TFTView_320x240::handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin)
+{
+    if (advancedSettings)
+        advancedSettings->remoteAdmin(from, admin);
 }
 
 #endif

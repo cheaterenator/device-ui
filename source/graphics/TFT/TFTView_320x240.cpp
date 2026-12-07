@@ -6894,6 +6894,8 @@ void TFTView_320x240::handleResponse(uint32_t from, const uint32_t id, const mes
 {
     if (onDemandRouting(from, id, routing))
         return; // ACK/NAK of an OnDemand request
+    if (advancedSettingsRouting(from, id, routing))
+        return; // ACK/NAK of a remote admin request
     ResponseHandler::Request req{};
     bool ack = false;
     if (from == ownNode) {

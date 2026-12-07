@@ -136,6 +136,8 @@ class MeshtasticView : public DeviceGUI
     // message from the firmware for the user (warnings, key verification prompts, ...)
     virtual void notifyClient(const meshtastic_ClientNotification &notification) {}
     virtual void updateLockdownStatus(const meshtastic_LockdownStatus &status) {}
+    // admin message from another node (answers to remote administration)
+    virtual void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) {}
     virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
     virtual void updateRingtone(const char rtttl[231]) {}
 
