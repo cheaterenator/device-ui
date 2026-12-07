@@ -12,6 +12,9 @@ namespace fwplus
 // button at the end of the Tools tab, styled like its siblings
 lv_obj_t *createToolButton(const char *text, lv_event_cb_t cb, void *userData);
 
+// full-width button in a list of such (Tools, Settings), styled like the generated ones
+lv_obj_t *createMenuButton(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *userData);
+
 // hidden title bar for a tool panel, a copy of the "Packet Statistics" one
 lv_obj_t *createTopPanel(const char *title);
 

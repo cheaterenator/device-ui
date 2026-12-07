@@ -10,7 +10,12 @@ namespace fwplus
 
 lv_obj_t *createToolButton(const char *text, lv_event_cb_t cb, void *userData)
 {
-    lv_obj_t *button = lv_button_create(lv_obj_get_parent(objects.tools_statistics_button));
+    return createMenuButton(lv_obj_get_parent(objects.tools_statistics_button), text, cb, userData);
+}
+
+lv_obj_t *createMenuButton(lv_obj_t *parent, const char *text, lv_event_cb_t cb, void *userData)
+{
+    lv_obj_t *button = lv_button_create(parent);
     lv_obj_set_size(button, LV_PCT(95), 30);
     lv_obj_add_flag(button, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLL_WITH_ARROW);

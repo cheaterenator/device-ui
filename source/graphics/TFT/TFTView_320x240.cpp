@@ -1701,6 +1701,7 @@ void TFTView_320x240::ui_events_init(void)
     lv_obj_add_event_cb(objects.trace_route_start_button, ui_event_trace_route_start, LV_EVENT_CLICKED, 0);
     nodeStatsInit(); // Tools > Node Stats, built in code (TFTView_320x240_NodeStats.cpp)
     onDemandInit();  // Tools > OnDemand (OnDemandPanel.cpp)
+    advancedSettingsInit(); // Settings > Advanced (AdvancedSettings.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);

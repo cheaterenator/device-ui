@@ -12,6 +12,7 @@
 #include <set>
 #include <string>
 
+class AdvancedSettings;
 class MapPanel;
 class OnDemandPanel;
 class TFTView_Debug;
@@ -299,6 +300,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     friend class ViewFactory;
     friend class TFTView_Debug;
     friend class OnDemandPanel;
+    friend class AdvancedSettings;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -324,6 +326,9 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     // OnDemand tool (OnDemandPanel.cpp); no-ops without fw+ protobufs
     void onDemandInit(void);
     bool onDemandRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
+
+    // Settings > Advanced (AdvancedSettings.cpp)
+    void advancedSettingsInit(void);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
     void focusActivePanel(void);
     void restoreActivePanelFocus(void);
@@ -668,4 +673,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     lv_obj_t *nodeStatsRefreshButton = nullptr;
     lv_obj_t *nodeStatsTable = nullptr;
     OnDemandPanel *onDemandPanel = nullptr;
+    AdvancedSettings *advancedSettings = nullptr;
 };
