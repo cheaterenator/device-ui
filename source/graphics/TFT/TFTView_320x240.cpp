@@ -4041,7 +4041,10 @@ void TFTView_320x240::ui_event_navHome(lv_event_t *e)
             if (position.gps_mode != meshtastic_Config_PositionConfig_GpsMode_NOT_PRESENT) {
                 // grey out text to indicate it's a fixed position vs. actual GPS position
                 Themes::recolorText(objects.home_location_label, false);
-                THIS->controller->sendConfig(meshtastic_Position{.latitude_i = ilat,
+                // without the has_ flags the optional coordinates are not encoded and the node gets 0,0
+                THIS->controller->sendConfig(meshtastic_Position{.has_latitude_i = true,
+                                                                 .latitude_i = ilat,
+                                                                 .has_longitude_i = true,
                                                                  .longitude_i = ilon,
                                                                  .time = uint32_t(VALID_TIME(THIS->actTime) ? THIS->actTime : 0),
                                                                  .location_source = meshtastic_Position_LocSource_LOC_MANUAL});

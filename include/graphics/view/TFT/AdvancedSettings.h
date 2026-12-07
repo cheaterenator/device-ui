@@ -2,6 +2,7 @@
 
 #include "graphics/view/TFT/SettingsForm.h"
 #include "lvgl.h"
+#include "meshtastic/mesh.pb.h"
 #include <cstddef>
 #include <string>
 
@@ -28,11 +29,15 @@ class AdvancedSettings
     void keyboard(lv_obj_t *textarea, bool numeric);
     void *values(const Section &section, size_t &size, bool &received) const;
     void setStatus(const char *text, bool error);
+    void addFixedPosition(void);
+    void fixedPosition(bool set);
 
     static void onOpen(lv_event_t *e);
     static void onSection(lv_event_t *e);
     static void onApply(lv_event_t *e);
     static void onBack(lv_event_t *e);
+    static void onFixedSet(lv_event_t *e);
+    static void onFixedRemove(lv_event_t *e);
 
     TFTView_320x240 &view;
     lv_obj_t *panel = nullptr;
@@ -42,4 +47,8 @@ class AdvancedSettings
     lv_obj_t *status = nullptr;
     const Section *current = nullptr;
     fwplus::SettingsForm form;
+    // Position section: the fixed position, set and removed with its own admin messages
+    fwplus::SettingsForm fixedForm;
+    meshtastic_Position fixedValues = meshtastic_Position_init_zero;
+    lv_obj_t *fixedStatus = nullptr;
 };

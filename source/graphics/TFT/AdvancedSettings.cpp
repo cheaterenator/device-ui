@@ -1,6 +1,7 @@
 #if HAS_TFT && defined(VIEW_320x240) || defined(VIEW_240x320)
 
 #include "graphics/view/TFT/AdvancedSettings.h"
+#include "fonts.h"
 #include "graphics/common/ViewController.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
@@ -12,6 +13,10 @@
 #include <vector>
 
 using namespace fwplus;
+
+#ifndef VALID_TIME
+#define VALID_TIME(T) (T > 1000000 && T < UINT32_MAX)
+#endif
 
 struct AdvancedSettings::Section {
     const char *title; // translated when shown
@@ -156,6 +161,12 @@ const Field positionFields[] = {
     F_FLAG(Position, position_flags, "Timestamp", meshtastic_Config_PositionConfig_PositionFlags_TIMESTAMP),
     F_FLAG(Position, position_flags, "Heading", meshtastic_Config_PositionConfig_PositionFlags_HEADING),
     F_FLAG(Position, position_flags, "Speed", meshtastic_Config_PositionConfig_PositionFlags_SPEED),
+};
+
+const Field fixedPositionFields[] = {
+    F_COORD(meshtastic_Position, latitude_i, "Latitude", -90, 90),
+    F_COORD(meshtastic_Position, longitude_i, "Longitude", -180, 180),
+    F_NUMBER(meshtastic_Position, altitude, "Altitude", -500, 9000, "m"),
 };
 
 const Field powerFields[] = {
@@ -324,8 +335,10 @@ void AdvancedSettings::showMenu(void)
 {
     keyboard(nullptr, false);
     form.clear();
+    fixedForm.clear();
     lv_obj_clean(page);
     status = nullptr;
+    fixedStatus = nullptr;
     current = nullptr;
     lv_obj_add_flag(page, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(menu, LV_OBJ_FLAG_HIDDEN);
@@ -379,6 +392,7 @@ void AdvancedSettings::showSection(const Section &section)
     current = &section;
     lv_obj_add_flag(menu, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(page, LV_OBJ_FLAG_HIDDEN);
+    fixedForm.clear();
     lv_obj_clean(page);
 
     size_t size;
@@ -399,6 +413,9 @@ void AdvancedSettings::showSection(const Section &section)
     if (stored && received)
         createButton(row, _("Apply"), 90, onApply, this);
     status = createLabel(page, "");
+    fixedStatus = nullptr;
+    if (!section.module && section.tag == meshtastic_Config_position_tag && received)
+        addFixedPosition();
     lv_obj_scroll_to_y(panel, 0, LV_ANIM_OFF);
 
     for (uint32_t i = 0; i < lv_obj_get_child_count(page) && !focus; i++) {
@@ -449,6 +466,94 @@ void AdvancedSettings::apply(void)
     memcpy(stored, edited.data(), size);
     ILOG_INFO("advanced settings: %s sent", current->title);
     setStatus(_("Saved. The node restarts if the change needs it."), false);
+}
+
+/**
+ * @brief fixed position editor under the Position form, filled with where the node is now
+ */
+void AdvancedSettings::addFixedPosition(void)
+{
+    lv_obj_t *header = createLabel(page, _("Fixed position"));
+    lv_obj_set_style_text_font(header, &ui_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(header, lv_palette_main(LV_PALETTE_GREEN), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(header, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
+    createLabel(page, view.db.config.position.fixed_position ? _("The node uses a fixed position.")
+                                                             : _("The node uses its GPS or no position."));
+
+    fixedValues = meshtastic_Position_init_zero;
+    const NodeRecord *own = view.nodeRecord(view.ownNode);
+    if (own && own->position.known) {
+        fixedValues.latitude_i = own->position.latitude;
+        fixedValues.longitude_i = own->position.longitude;
+        fixedValues.altitude = own->position.altitude;
+    }
+    fixedForm.build(page, fixedPositionFields, sizeof(fixedPositionFields) / sizeof(fixedPositionFields[0]), &fixedValues,
+                    [this](lv_obj_t *textarea, bool numeric) { keyboard(textarea, numeric); });
+
+    lv_obj_t *row = createRow(page);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    createButton(row, _("Remove"), 90, onFixedRemove, this);
+    createButton(row, _("Set"), 90, onFixedSet, this);
+    fixedStatus = createLabel(page, "");
+}
+
+void AdvancedSettings::fixedPosition(bool set)
+{
+    keyboard(nullptr, false);
+    auto report = [this](const char *text, bool error) {
+        lv_label_set_text(fixedStatus, text);
+        lv_obj_set_style_text_color(fixedStatus, lv_palette_main(error ? LV_PALETTE_RED : LV_PALETTE_GREEN),
+                                    LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_scroll_to_view(fixedStatus, LV_ANIM_ON);
+    };
+
+    if (!set) {
+        meshtastic_AdminMessage admin = meshtastic_AdminMessage_init_zero;
+        admin.which_payload_variant = meshtastic_AdminMessage_remove_fixed_position_tag;
+        admin.remove_fixed_position = true;
+        if (!view.controller->sendAdminMessage(admin, view.ownNode)) {
+            report(_("Could not send to the node."), true);
+            return;
+        }
+        view.db.config.position.fixed_position = false;
+        report(_("Fixed position removed."), false);
+        return;
+    }
+
+    meshtastic_Position position = fixedValues;
+    std::string error;
+    if (!fixedForm.read(&position, error)) {
+        report(error.c_str(), true);
+        return;
+    }
+    if (position.latitude_i == 0 && position.longitude_i == 0) {
+        report(_("Enter the coordinates first."), true);
+        return;
+    }
+    // optional fields: without the has_ flags they are not sent at all
+    position.has_latitude_i = true;
+    position.has_longitude_i = true;
+    position.has_altitude = true;
+    position.time = VALID_TIME(view.actTime) ? (uint32_t)view.actTime : 0;
+    position.location_source = meshtastic_Position_LocSource_LOC_MANUAL;
+    if (!view.controller->sendConfig(meshtastic_Position{position}, view.ownNode)) {
+        report(_("Could not send to the node."), true);
+        return;
+    }
+    fixedValues = position;
+    view.db.config.position.fixed_position = true;
+    view.updatePosition(view.ownNode, position.latitude_i, position.longitude_i, position.altitude, 0, 0);
+    report(_("Fixed position set."), false);
+}
+
+void AdvancedSettings::onFixedSet(lv_event_t *e)
+{
+    static_cast<AdvancedSettings *>(lv_event_get_user_data(e))->fixedPosition(true);
+}
+
+void AdvancedSettings::onFixedRemove(lv_event_t *e)
+{
+    static_cast<AdvancedSettings *>(lv_event_get_user_data(e))->fixedPosition(false);
 }
 
 void AdvancedSettings::setStatus(const char *text, bool error)

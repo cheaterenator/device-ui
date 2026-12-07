@@ -32,6 +32,7 @@ enum class FieldKind : uint8_t {
     Float,    // float member
     IPv4,     // fixed32 address, first octet in the lowest byte
     Key,      // 32-byte pb bytes member (size + bytes), edited as base64; empty clears it
+    Coord,    // int32 member in 1e-7 degrees, edited as decimal degrees in [min, max]
 };
 
 struct Field {
@@ -63,6 +64,7 @@ struct Field {
 #define F_SECRET(T, m, label) {label, fwplus::FieldKind::Secret, FWPLUS_MEMBER(T, m)}
 #define F_FLOAT(T, m, label, unit) {label, fwplus::FieldKind::Float, FWPLUS_MEMBER(T, m), 0, 0, 0, nullptr, 0, unit}
 #define F_IPV4(T, m, label) {label, fwplus::FieldKind::IPv4, FWPLUS_MEMBER(T, m)}
+#define F_COORD(T, m, label, lo, hi) {label, fwplus::FieldKind::Coord, FWPLUS_MEMBER(T, m), lo, hi}
 #define F_KEY(T, m, label) {label, fwplus::FieldKind::Key, FWPLUS_MEMBER(T, m)}
 
 class SettingsForm

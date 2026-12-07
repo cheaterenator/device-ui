@@ -245,6 +245,12 @@ void SettingsForm::build(lv_obj_t *parent, const Field *fields, size_t count, co
             row.widget = addTextRow(parent, f, buf, true);
             break;
         }
+        case FieldKind::Coord: {
+            const int32_t e7 = (int32_t)getInt(values, f);
+            snprintf(buf, sizeof(buf), "%.7f", e7 / 1e7);
+            row.widget = addTextRow(parent, f, buf, true);
+            break;
+        }
         case FieldKind::Key: {
             const uint8_t *member = (const uint8_t *)values + f.offset;
             const pb_size_t size = *(const pb_size_t *)member;
@@ -288,6 +294,7 @@ lv_obj_t *SettingsForm::addTextRow(lv_obj_t *parent, const Field &f, const char 
         lv_textarea_set_max_length(textarea, 15);
         break;
     case FieldKind::Float:
+    case FieldKind::Coord:
         lv_textarea_set_accepted_chars(textarea, "0123456789.-");
         lv_textarea_set_max_length(textarea, 16);
         break;
@@ -384,6 +391,20 @@ bool SettingsForm::read(void *values, std::string &error) const
             if (!*text || *end)
                 return fail(_("not a number"));
             *(float *)((uint8_t *)values + f.offset) = v;
+            break;
+        }
+        case FieldKind::Coord: {
+            const char *text = lv_textarea_get_text(row.widget);
+            char *end = nullptr;
+            const double degrees = strtod(text, &end);
+            if (!*text || *end)
+                return fail(_("not a number"));
+            if (degrees < f.min || degrees > f.max) {
+                char range[48];
+                snprintf(range, sizeof(range), _("allowed %d to %d"), (int)f.min, (int)f.max);
+                return fail(range);
+            }
+            setInt(values, f, (int64_t)(degrees * 1e7 + (degrees < 0 ? -0.5 : 0.5)));
             break;
         }
         case FieldKind::IPv4: {
