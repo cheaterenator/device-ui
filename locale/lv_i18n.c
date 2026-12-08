@@ -2886,6 +2886,15 @@ static lv_i18n_phrase_t pl_singulars[] = {
     {"Use", "Użycie"},
     {"read", "odczyt"},
     {"write", "zapis"},
+    {"Verify key", "Weryfikuj klucz"},
+    {"yes, verified", "tak, zweryfikowany"},
+    {"Verification started: the other node shows a number to enter here.", "Rozpoczęto weryfikację: drugi węzeł pokaże numer do wpisania tutaj."},
+    {"Key verification", "Weryfikacja klucza"},
+    {"Enter the security number %s shows.", "Wpisz numer bezpieczeństwa, który pokazuje %s."},
+    {"%s wants to verify keys. Tell them this number:\n%03u %03u", "%s chce zweryfikować klucze. Podaj mu ten numer:\n%03u %03u"},
+    {"Does %s show the same characters?\n%s", "Czy %s pokazuje te same znaki?\n%s"},
+    {"No", "Nie"},
+    {"Yes", "Tak"},
     {NULL, NULL} // End mark
 };
 

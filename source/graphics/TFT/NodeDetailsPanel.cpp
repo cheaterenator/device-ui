@@ -104,6 +104,7 @@ void NodeDetailsPanel::init(void)
     createButton(actions, _("Telemetry"), 90, onTelemetry, this);
     mapButton = createButton(actions, _("Map"), 86, onMap, this);
     messageButton = createButton(actions, _("Message"), 90, onMessage, this);
+    verifyButton = createButton(actions, _("Verify key"), 120, onVerify, this);
 
     statusLabel = createLabel(panel, "");
     lv_obj_add_flag(statusLabel, LV_OBJ_FLAG_HIDDEN);
@@ -140,6 +141,7 @@ void NodeDetailsPanel::renderActions(void)
     show(ignoreButton, node && !own);
     show(messageButton, node && !own && view.nodeIsMessagable(shown));
     show(mapButton, node && node->position.hasCoordinates());
+    show(verifyButton, node && !own && node->hasKey && !node->hasBadKey);
     auto mark = [](lv_obj_t *button, bool on, lv_palette_t palette) {
         if (on)
             lv_obj_set_style_bg_color(button, lv_palette_main(palette), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -172,7 +174,10 @@ void NodeDetailsPanel::render(void)
         t.row(_("Role"), _(roleName(node->user.role)));
         t.rowf(_("Hardware"), "%d", (int)node->user.hw_model);
     }
-    t.row(_("Public key"), node->hasBadKey ? _("mismatch") : node->hasKey ? _("yes") : _("no"));
+    t.row(_("Public key"), node->hasBadKey                  ? _("mismatch")
+                           : !node->hasKey                  ? _("no")
+                           : verifiedKeys.count(shown) != 0 ? _("yes, verified")
+                                                            : _("yes"));
     if (shown != view.ownNode && (node->favorite || node->ignored))
         t.row(_("Marked"), node->favorite ? _("favorite") : _("ignored"));
 #ifdef HAS_FWPLUS_ONDEMAND
@@ -408,6 +413,36 @@ void NodeDetailsPanel::requestTelemetry(void)
     report(sent ? _("Telemetry requested; answers show up here.") : _("Could not send to the node."), !sent);
 }
 
+void NodeDetailsPanel::keyVerified(uint32_t id, bool verified)
+{
+    if (verified)
+        verifiedKeys.insert(id);
+    else
+        verifiedKeys.erase(id);
+    changed(id);
+}
+
+/**
+ * @brief start a key verification with the shown node; the firmware then asks for the number the
+ *        other node displays (TFTView_320x240::keyVerificationDialog)
+ */
+void NodeDetailsPanel::verifyKey(void)
+{
+    const NodeRecord *node = view.nodeRecord(shown);
+    if (!node || shown == view.ownNode || !node->hasKey)
+        return;
+    view.keyVerificationTarget = shown;
+    if (view.sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType_INITIATE_VERIFICATION, shown, 0))
+        report(_("Verification started: the other node shows a number to enter here."), false);
+    else
+        report(_("Could not send to the node."), true);
+}
+
+void NodeDetailsPanel::onVerify(lv_event_t *e)
+{
+    static_cast<NodeDetailsPanel *>(lv_event_get_user_data(e))->verifyKey();
+}
+
 void NodeDetailsPanel::onOpen(lv_event_t *e)
 {
     static_cast<NodeDetailsPanel *>(lv_event_get_user_data(e))->open();
@@ -473,11 +508,11 @@ void TFTView_320x240::nodeDetailsInit(void)
     nodeDetails->init();
 }
 
-void TFTView_320x240::updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored)
+void TFTView_320x240::updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored, bool keyVerified)
 {
     requestNodeListPresentation(nodeStore.setFavoriteIgnored(nodeNum, favorite, ignored));
     if (nodeDetails)
-        nodeDetails->changed(nodeNum);
+        nodeDetails->keyVerified(nodeNum, keyVerified);
 }
 
 void TFTView_320x240::updateNeighborInfo(uint32_t nodeNum, const meshtastic_NeighborInfo &info)

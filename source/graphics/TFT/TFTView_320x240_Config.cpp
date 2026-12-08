@@ -3,12 +3,16 @@
 // Module configs the view keeps a copy of (for the settings forms), and the firmware's own messages
 // for the user (ClientNotification, LockdownStatus).
 
+#include "graphics/common/ViewController.h"
+#include "graphics/view/TFT/NodeDetailsPanel.h"
 #include "graphics/view/TFT/NoticePopup.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "ui.h"
 #include "util/ILog.h"
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #define STORE_MODULE(field)                                                                                                      \
     do {                                                                                                                         \
@@ -164,6 +168,16 @@ void TFTView_320x240::notifyClient(const meshtastic_ClientNotification &n)
         break;
     }
 
+    switch (n.which_payload_variant) {
+    case meshtastic_ClientNotification_key_verification_number_request_tag:
+    case meshtastic_ClientNotification_key_verification_number_inform_tag:
+    case meshtastic_ClientNotification_key_verification_final_tag:
+        keyVerificationDialog(n);
+        return;
+    default:
+        break;
+    }
+
     const char *text = n.message;
     char buf[96];
     if (!text[0]) {
@@ -175,11 +189,6 @@ void TFTView_320x240::notifyClient(const meshtastic_ClientNotification &n)
         case meshtastic_ClientNotification_low_entropy_key_tag:
             text = _("This node's key is weak; generate a new one.");
             break;
-        case meshtastic_ClientNotification_key_verification_number_request_tag:
-        case meshtastic_ClientNotification_key_verification_number_inform_tag:
-        case meshtastic_ClientNotification_key_verification_final_tag:
-            text = _("Key verification is not supported here yet; finish it in the phone app.");
-            break;
         default:
             snprintf(buf, sizeof(buf), _("Notification type %d"), (int)n.type);
             text = buf;
@@ -188,6 +197,83 @@ void TFTView_320x240::notifyClient(const meshtastic_ClientNotification &n)
     }
     ILOG_INFO("client notification (level %d): %s", (int)n.level, text);
     fwplus::showNotice(title, text, accent);
+}
+
+bool TFTView_320x240::sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType type, uint32_t remote, uint64_t nonce,
+                                          uint32_t securityNumber)
+{
+    meshtastic_AdminMessage admin = meshtastic_AdminMessage_init_zero;
+    admin.which_payload_variant = meshtastic_AdminMessage_key_verification_tag;
+    admin.key_verification.message_type = type;
+    admin.key_verification.remote_nodenum = remote;
+    admin.key_verification.nonce = nonce;
+    if (type == meshtastic_KeyVerificationAdmin_MessageType_PROVIDE_SECURITY_NUMBER) {
+        admin.key_verification.has_security_number = true;
+        admin.key_verification.security_number = securityNumber;
+    }
+    // the KeyVerificationModule only acts on requests from the attached client (from == 0)
+    return controller->sendAdminMessage(admin, ownNode);
+}
+
+/**
+ * @brief the steps of a key verification as dialogs: enter the other node's number (initiator), see the
+ *        own number (other side), then compare the characters both show and confirm or reject
+ */
+void TFTView_320x240::keyVerificationDialog(const meshtastic_ClientNotification &n)
+{
+    const char *title = _("Key verification");
+    const lv_color_t accent = lv_palette_main(LV_PALETTE_BLUE);
+    char text[200];
+    switch (n.which_payload_variant) {
+    case meshtastic_ClientNotification_key_verification_number_request_tag: {
+        const auto &r = n.payload_variant.key_verification_number_request;
+        const uint64_t nonce = r.nonce;
+        snprintf(text, sizeof(text), _("Enter the security number %s shows."), r.remote_longname);
+        fwplus::showDialog(title, text, accent, true,
+                           {{_("Cancel"),
+                             [this, nonce](const std::string &) {
+                                 sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType_DO_NOT_VERIFY, 0, nonce);
+                             }},
+                            {_("OK"), [this, nonce](const std::string &typed) {
+                                 sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType_PROVIDE_SECURITY_NUMBER, 0,
+                                                     nonce, (uint32_t)strtoul(typed.c_str(), nullptr, 10));
+                             }}});
+        break;
+    }
+    case meshtastic_ClientNotification_key_verification_number_inform_tag: {
+        const auto &r = n.payload_variant.key_verification_number_inform;
+        snprintf(text, sizeof(text), _("%s wants to verify keys. Tell them this number:\n%03u %03u"), r.remote_longname,
+                 (unsigned)(r.security_number / 1000), (unsigned)(r.security_number % 1000));
+        fwplus::showNotice(title, text, accent);
+        break;
+    }
+    case meshtastic_ClientNotification_key_verification_final_tag: {
+        const auto &r = n.payload_variant.key_verification_final;
+        const uint64_t nonce = r.nonce;
+        // the node this is about: the one we started with, else the one with that long name
+        uint32_t remote = r.isSender ? keyVerificationTarget : 0;
+        if (!remote) {
+            for (const auto &it : nodeStore.records())
+                if (it.second.hasUser && strcmp(it.second.user.long_name, r.remote_longname) == 0)
+                    remote = it.first;
+        }
+        snprintf(text, sizeof(text), _("Does %s show the same characters?\n%s"), r.remote_longname, r.verification_characters);
+        fwplus::showDialog(title, text, accent, false,
+                           {{_("No"),
+                             [this, nonce](const std::string &) {
+                                 sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType_DO_NOT_VERIFY, 0, nonce);
+                             }},
+                            {_("Yes"), [this, nonce, remote](const std::string &) {
+                                 if (sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType_DO_VERIFY, 0, nonce) &&
+                                     remote && nodeDetails)
+                                     nodeDetails->keyVerified(remote, true);
+                             }}});
+        keyVerificationTarget = 0;
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 void TFTView_320x240::updateLockdownStatus(const meshtastic_LockdownStatus &status)

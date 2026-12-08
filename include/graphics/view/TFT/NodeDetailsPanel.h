@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class TFTView_320x240;
@@ -36,6 +37,8 @@ class NodeDetailsPanel
 #endif
     // something about `id` changed: redraw if it is the one shown
     void changed(uint32_t id);
+    // the owner compared this node's key with it in person (NodeInfo.is_key_manually_verified)
+    void keyVerified(uint32_t id, bool verified);
 
   private:
     template <class T> struct Latest {
@@ -65,6 +68,7 @@ class NodeDetailsPanel
     void setFavorite(bool favorite);
     void setIgnored(bool ignored);
     void requestTelemetry(void);
+    void verifyKey(void);
     void report(const char *text, bool error);
 
     static void onOpen(lv_event_t *e);
@@ -74,6 +78,7 @@ class NodeDetailsPanel
     static void onTelemetry(lv_event_t *e);
     static void onMap(lv_event_t *e);
     static void onMessage(lv_event_t *e);
+    static void onVerify(lv_event_t *e);
     static void onTimer(lv_timer_t *timer);
 
     TFTView_320x240 &view;
@@ -85,6 +90,8 @@ class NodeDetailsPanel
     lv_obj_t *ignoreButton = nullptr;
     lv_obj_t *mapButton = nullptr;
     lv_obj_t *messageButton = nullptr;
+    lv_obj_t *verifyButton = nullptr;
+    std::unordered_set<uint32_t> verifiedKeys;
     lv_obj_t *statusLabel = nullptr;
     lv_obj_t *table = nullptr;
     std::vector<uint32_t> nodeChoices;

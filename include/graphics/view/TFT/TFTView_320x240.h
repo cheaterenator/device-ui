@@ -73,7 +73,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) override;
     void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) override;
     void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) override;
-    void updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored) override;
+    void updateNodeFlags(uint32_t nodeNum, bool favorite, bool ignored, bool keyVerified) override;
     void updateNeighborInfo(uint32_t nodeNum, const meshtastic_NeighborInfo &info) override;
 #ifdef meshtastic_Telemetry_local_stats_extended_tag
     void updateLocalStatsExtended(uint32_t nodeNum, const meshtastic_LocalStatsExtended &stats) override;
@@ -334,6 +334,11 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
 
     // on-screen keyboard for the fw+ panels' text fields (TFTView_320x240_Config.cpp)
     void fwplusKeyboard(lv_obj_t *textarea, bool numeric);
+    // key verification (TFTView_320x240_Config.cpp): admin request to the own node's KeyVerificationModule
+    bool sendKeyVerification(meshtastic_KeyVerificationAdmin_MessageType type, uint32_t remote, uint64_t nonce,
+                             uint32_t securityNumber = 0);
+    void keyVerificationDialog(const meshtastic_ClientNotification &n);
+    uint32_t keyVerificationTarget = 0; // node this side started a verification with
 
     // OnDemand tool (OnDemandPanel.cpp); no-ops without fw+ protobufs
     void onDemandInit(void);

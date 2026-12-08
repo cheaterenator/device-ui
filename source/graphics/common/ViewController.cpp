@@ -812,7 +812,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
                 if (node.has_hops_away) {
                     view->updateHopsAway(node.num, node.hops_away);
                 }
-                view->updateNodeFlags(node.num, node.is_favorite, node.is_ignored);
+                view->updateNodeFlags(node.num, node.is_favorite, node.is_ignored, node.is_key_manually_verified);
                 break;
             }
             case meshtastic_FromRadio_config_tag: {
