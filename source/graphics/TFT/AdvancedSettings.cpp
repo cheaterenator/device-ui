@@ -6,6 +6,7 @@
 #include "graphics/view/TFT/FwPlusFormat.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
 #include "graphics/view/TFT/NodeChooser.h"
+#include "graphics/view/TFT/RemoteHardwarePanel.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -1157,6 +1158,8 @@ void TFTView_320x240::handleRemoteAdmin(uint32_t from, const meshtastic_AdminMes
 {
     if (advancedSettings)
         advancedSettings->remoteAdmin(from, admin);
+    if (remoteHardware)
+        remoteHardware->remoteAdmin(from, admin);
 }
 
 #endif

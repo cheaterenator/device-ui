@@ -2876,6 +2876,16 @@ static lv_i18n_phrase_t pl_singulars[] = {
     {"Set 1", "Ustaw 1"},
     {"Set 0", "Ustaw 0"},
     {"fw+ node stats", "Statystyki fw+ węzła"},
+    {"Pins", "Piny"},
+    {"The defined pins need remote admin: this node's key is not an admin key there.", "Zdefiniowane piny wymagają zdalnego admina: klucz tego węzła nie jest tam kluczem admina."},
+    {"Asking the node for its defined pins...", "Pobieram zdefiniowane piny z węzła..."},
+    {"Remote hardware is off on that node.", "Zdalny sprzęt jest wyłączony na tym węźle."},
+    {"No pins defined; any pin is allowed.", "Brak zdefiniowanych pinów; dozwolony każdy pin."},
+    {"No pins defined.", "Brak zdefiniowanych pinów."},
+    {"%u pins defined.", "Zdefiniowane piny: %u."},
+    {"Use", "Użycie"},
+    {"read", "odczyt"},
+    {"write", "zapis"},
     {NULL, NULL} // End mark
 };
 

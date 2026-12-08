@@ -13,6 +13,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <strings.h>
 
 using namespace fwplus;
@@ -55,10 +56,14 @@ void RemoteHardwarePanel::init(void)
     createButton(row, _("Watch"), 86, onWatch, this);
     createButton(row, _("Set 1"), 86, onHigh, this);
     createButton(row, _("Set 0"), 86, onLow, this);
+    createButton(row, _("Pins"), 86, onPins, this);
 
     statusLabel = createLabel(panel, "");
-    const int32_t widths[] = {60, 70};
+    const int32_t widths[] = {90, 50};
     table = createTable(panel, 3, widths, TFTView_320x240::ui_event_statistics_table);
+    const int32_t definedWidths[] = {50, 130};
+    definedTable = createTable(panel, 3, definedWidths, TFTView_320x240::ui_event_statistics_table);
+    lv_obj_add_flag(definedTable, LV_OBJ_FLAG_HIDDEN);
     lv_timer_create(onTimer, 1000, this);
     render();
 }
@@ -72,6 +77,9 @@ void RemoteHardwarePanel::open(void)
         pins.clear();
         watchMask = 0;
         requestTick = 0;
+        definedPins.clear();
+        definedKnown = false;
+        renderDefined();
     }
     showAuth();
     render();
@@ -197,6 +205,22 @@ void RemoteHardwarePanel::received(const meshtastic_MeshPacket &p, const meshtas
 
 bool RemoteHardwarePanel::routing(uint32_t from, uint32_t id, const meshtastic_Routing &routing)
 {
+    if (pinsRequestId && id == pinsRequestId) {
+        if (routing.which_variant != meshtastic_Routing_error_reason_tag || routing.error_reason == meshtastic_Routing_Error_NONE)
+            return true; // the answer itself follows
+        pinsRequestId = 0;
+        requestTick = 0;
+        if (routing.error_reason == meshtastic_Routing_Error_ADMIN_PUBLIC_KEY_UNAUTHORIZED ||
+            routing.error_reason == meshtastic_Routing_Error_NOT_AUTHORIZED)
+            report(_("The defined pins need remote admin: this node's key is not an admin key there."), true);
+        else {
+            char text[64];
+            const char *name = routingErrorName(routing.error_reason);
+            snprintf(text, sizeof(text), _("Failed: %s"), name ? name : "?");
+            report(text, true);
+        }
+        return true;
+    }
     if (!requestId || id != requestId)
         return false;
     if (routing.which_variant != meshtastic_Routing_error_reason_tag)
@@ -239,14 +263,115 @@ void RemoteHardwarePanel::render(void)
     TableWriter t(table);
     t.row(_("GPIO"), _("State"), _("When"));
     for (const auto &it : pins) {
-        char pin[8], when[32];
-        snprintf(pin, sizeof(pin), "%u", (unsigned)it.first);
+        char pin[24], when[32];
+        const char *name = pinName(it.first);
+        if (name)
+            snprintf(pin, sizeof(pin), "%u %s", (unsigned)it.first, name);
+        else
+            snprintf(pin, sizeof(pin), "%u", (unsigned)it.first);
         formatTickAge(when, sizeof(when), it.second.tick);
         t.row(pin, it.second.high ? "1" : "0", when);
     }
     if (pins.empty())
         t.row("-", "-", "");
     t.finish();
+}
+
+/**
+ * @brief ask for the pins the target exposes: its remote hardware config, by remote admin; the own
+ *        node's is at hand
+ */
+void RemoteHardwarePanel::requestDefinedPins(void)
+{
+    view.fwplusKeyboard(nullptr, false);
+    if (!target)
+        return;
+    if (target == view.ownNode) {
+        if (view.db.module_config.has_remote_hardware)
+            showDefinedPins(view.db.module_config.remote_hardware);
+        else
+            report(_("The node has not sent this configuration to this screen."), true);
+        return;
+    }
+    meshtastic_AdminMessage admin = meshtastic_AdminMessage_init_zero;
+    admin.which_payload_variant = meshtastic_AdminMessage_get_module_config_request_tag;
+    admin.get_module_config_request = meshtastic_AdminMessage_ModuleConfigType_REMOTEHARDWARE_CONFIG;
+    pinsRequestId = view.requests.addRequest(target, ResponseHandler::RemoteConfigRequest);
+    view.requests.removeRequest(pinsRequestId);
+    if (!view.controller->sendRemoteAdmin(target, view.nodeHopLimit(target, 3), pinsRequestId, admin)) {
+        pinsRequestId = 0;
+        report(_("Could not send to the node."), true);
+        return;
+    }
+    requestTick = lv_tick_get() | 1;
+    report(_("Asking the node for its defined pins..."), false);
+}
+
+void RemoteHardwarePanel::remoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin)
+{
+    if (!pinsRequestId || from != target ||
+        admin.which_payload_variant != meshtastic_AdminMessage_get_module_config_response_tag ||
+        admin.get_module_config_response.which_payload_variant != meshtastic_ModuleConfig_remote_hardware_tag)
+        return;
+    pinsRequestId = 0;
+    requestTick = 0;
+    showDefinedPins(admin.get_module_config_response.payload_variant.remote_hardware);
+}
+
+void RemoteHardwarePanel::showDefinedPins(const meshtastic_ModuleConfig_RemoteHardwareConfig &cfg)
+{
+    definedPins.assign(cfg.available_pins, cfg.available_pins + cfg.available_pins_count);
+    definedKnown = true;
+    renderDefined();
+    render(); // names next to the pin numbers
+
+    if (!cfg.enabled)
+        report(_("Remote hardware is off on that node."), true);
+    else if (definedPins.empty())
+        report(cfg.allow_undefined_pin_access ? _("No pins defined; any pin is allowed.") : _("No pins defined."), false);
+    else {
+        // put them in the pin field, ready for Read / Watch
+        std::string list;
+        for (const auto &pin : definedPins) {
+            if (!list.empty())
+                list += ", ";
+            list += std::to_string(pin.gpio_pin);
+        }
+        snprintf(pinsText.pins, sizeof(pinsText.pins), "%s", list.c_str());
+        GroupGuard guard(view.defaultPanelGroup);
+        lv_obj_clean(formBox);
+        form.build(formBox, pinsFields, sizeof(pinsFields) / sizeof(pinsFields[0]), &pinsText,
+                   [this](lv_obj_t *textarea, bool numeric) { view.fwplusKeyboard(textarea, numeric); });
+        char text[64];
+        snprintf(text, sizeof(text), _("%u pins defined."), (unsigned)definedPins.size());
+        report(text, false);
+    }
+}
+
+void RemoteHardwarePanel::renderDefined(void)
+{
+    lv_obj_set_flag(definedTable, LV_OBJ_FLAG_HIDDEN, !definedKnown || definedPins.empty());
+    if (!definedKnown || definedPins.empty())
+        return;
+    TableWriter t(definedTable);
+    t.row(_("GPIO"), _("Name"), _("Use"));
+    for (const auto &pin : definedPins) {
+        char number[8];
+        snprintf(number, sizeof(number), "%u", (unsigned)pin.gpio_pin);
+        const char *use = pin.type == meshtastic_RemoteHardwarePinType_DIGITAL_READ    ? _("read")
+                          : pin.type == meshtastic_RemoteHardwarePinType_DIGITAL_WRITE ? _("write")
+                                                                                       : "?";
+        t.row(number, pin.name, use);
+    }
+    t.finish();
+}
+
+const char *RemoteHardwarePanel::pinName(uint8_t pin) const
+{
+    for (const auto &defined : definedPins)
+        if (defined.gpio_pin == pin && defined.name[0])
+            return defined.name;
+    return nullptr;
 }
 
 void RemoteHardwarePanel::report(const char *text, bool error)
@@ -271,9 +396,17 @@ void RemoteHardwarePanel::onNodeSelected(lv_event_t *e)
     self->pins.clear();
     self->watchMask = 0;
     self->requestTick = 0;
+    self->definedPins.clear();
+    self->definedKnown = false;
+    self->renderDefined();
     self->report("", false);
     self->showAuth();
     self->render();
+}
+
+void RemoteHardwarePanel::onPins(lv_event_t *e)
+{
+    static_cast<RemoteHardwarePanel *>(lv_event_get_user_data(e))->requestDefinedPins();
 }
 
 void RemoteHardwarePanel::onRead(lv_event_t *e)
