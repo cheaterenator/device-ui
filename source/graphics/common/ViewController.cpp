@@ -582,6 +582,15 @@ bool ViewController::sendRemoteAdmin(uint32_t to, uint8_t hopLimit, uint32_t req
     return send(to, 0, hopLimit, requestId, meshtastic_PortNum_ADMIN_APP, true, true, payload.bytes, payload.size);
 }
 
+bool ViewController::sendRemoteHardware(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,
+                                        const meshtastic_HardwareMessage &hw, bool usePkc)
+{
+    meshtastic_Data_payload_t payload;
+    payload.size = pb_encode_to_bytes(payload.bytes, DATA_PAYLOAD_LEN, &meshtastic_HardwareMessage_msg, &hw);
+    return send(to, ch, hopLimit, requestId, meshtastic_PortNum_REMOTE_HARDWARE_APP,
+                hw.type == meshtastic_HardwareMessage_Type_READ_GPIOS, usePkc, payload.bytes, payload.size);
+}
+
 bool ViewController::requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant)
 {
     ILOG_DEBUG("sending telemetry request variant %u to 0x%08x", (unsigned)variant, to);
@@ -1143,6 +1152,15 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
         }
         break;
     }
+    case meshtastic_PortNum_REMOTE_HARDWARE_APP: {
+        meshtastic_HardwareMessage hw = meshtastic_HardwareMessage_init_zero;
+        if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_HardwareMessage_msg, &hw)) {
+            view->handleRemoteHardware(p, hw);
+        } else {
+            ILOG_ERROR("Error decoding protobuf meshtastic_HardwareMessage!");
+        }
+        return false;
+    }
     case meshtastic_PortNum_NEIGHBORINFO_APP: {
         meshtastic_NeighborInfo info = meshtastic_NeighborInfo_init_zero;
         if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_NeighborInfo_msg, &info)) {
@@ -1169,6 +1187,9 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
             "PortNum_ROUTING_APP: id:%08x, from:%08x, to:%08x, ch:%d, dest:%08x, source:%08x, requestId:%08x, replyId:%08x", p.id,
             p.from, p.to, p.channel, p.decoded.dest, p.decoded.source, p.decoded.request_id, p.decoded.reply_id);
         if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_Routing_msg, &routing)) {
+            // the fw+ tools' requests get every ACK and NAK, including the errors handled nowhere below
+            if (view->handleRequestResult(p.from, p.decoded.request_id, routing))
+                break;
             if (routing.which_variant == meshtastic_Routing_error_reason_tag) {
                 const bool failed = routing.error_reason != meshtastic_Routing_Error_NONE;
                 const bool acknowledged = p.from != myNodeNum;

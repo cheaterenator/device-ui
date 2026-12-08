@@ -7,6 +7,7 @@
 #include "graphics/view/TFT/FwPlusFormat.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
 #include "graphics/view/TFT/NodeChooser.h"
+#include "graphics/view/TFT/NodeDetailsPanel.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -518,10 +519,10 @@ void OnDemandPanel::renderPing(const meshtastic_MeshPacket &p, const meshtastic_
     t.finish();
 }
 
-void OnDemandPanel::renderNodeStats(const meshtastic_NodeStats &s)
+namespace fwplus
 {
-    const int32_t widths[] = {firstColumnWidth};
-    TableWriter t(table(2, widths));
+void writeNodeStats(TableWriter &t, const meshtastic_NodeStats &s)
+{
     char buf[48];
     if (s.has_firmware_version)
         t.row(_("Firmware"), s.firmware_version);
@@ -604,6 +605,14 @@ void OnDemandPanel::renderNodeStats(const meshtastic_NodeStats &s)
         t.rowf(_("Wi-Fi drops"), "%u (%s %u)", (unsigned)s.wifi_drops, _("reason"), (unsigned)s.wifi_drop_reason);
     if (s.has_ble_rssi)
         t.rowf(_("BLE RSSI"), "%d dBm", (int)s.ble_rssi);
+}
+} // namespace fwplus
+
+void OnDemandPanel::renderNodeStats(const meshtastic_NodeStats &s)
+{
+    const int32_t widths[] = {firstColumnWidth};
+    TableWriter t(table(2, widths));
+    writeNodeStats(t, s);
     if (!t.count())
         t.row(_("Node stats"), _("empty"));
     t.finish();
@@ -987,6 +996,14 @@ void TFTView_320x240::handleOnDemand(const meshtastic_MeshPacket &p, const mesht
 {
     if (onDemandPanel)
         onDemandPanel->handleOnDemand(p, onDemand);
+    // what a node says about itself, asked for or broadcast on its own: kept for Node details
+    if (nodeDetails && onDemand.which_variant == meshtastic_OnDemand_response_tag) {
+        const meshtastic_OnDemandResponse &r = onDemand.variant.response;
+        if (r.which_response_data == meshtastic_OnDemandResponse_presence_tag)
+            nodeDetails->presence(p.from, r.response_data.presence);
+        else if (r.which_response_data == meshtastic_OnDemandResponse_node_stats_tag)
+            nodeDetails->nodeStats(p.from, r.response_data.node_stats);
+    }
 }
 
 #else // firmware protobufs without OnDemand

@@ -6,6 +6,7 @@
 #include "graphics/view/TFT/NoticePopup.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
+#include "ui.h"
 #include "util/ILog.h"
 #include <cstdio>
 
@@ -100,6 +101,44 @@ void TFTView_320x240::updateModuleConfig(const meshtastic_ModuleConfig &module)
 }
 
 #undef STORE_MODULE
+
+/**
+ * @brief ACK/NAK of a request one of the fw+ tools sent (OnDemand, remote admin, remote GPIO)
+ */
+bool TFTView_320x240::handleRequestResult(uint32_t from, uint32_t requestId, const meshtastic_Routing &routing)
+{
+    return onDemandRouting(from, requestId, routing) || advancedSettingsRouting(from, requestId, routing) ||
+           remoteHardwareRouting(from, requestId, routing);
+}
+
+/**
+ * @brief on-screen keyboard for a text field of the fw+ panels; nullptr hides it again
+ */
+void TFTView_320x240::fwplusKeyboard(lv_obj_t *textarea, bool numeric)
+{
+    static lv_obj_t *lastTextarea = nullptr;
+    if (!textarea) {
+        if (!objects.keyboard || lv_obj_has_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN))
+            return;
+        lv_keyboard_set_mode(objects.keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
+        lv_obj_add_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN);
+        // the keyboard's own handler moves the focus to the message input; bring it back afterwards
+        if (lastTextarea)
+            lv_async_call(
+                [](void *ta) {
+                    if (lv_obj_is_valid((lv_obj_t *)ta) && !lv_obj_has_flag_any((lv_obj_t *)ta, LV_OBJ_FLAG_HIDDEN))
+                        lv_group_focus_obj((lv_obj_t *)ta);
+                },
+                lastTextarea);
+        return;
+    }
+    lastTextarea = textarea;
+    lv_obj_scroll_to_view(textarea, LV_ANIM_OFF);
+    lv_keyboard_set_mode(objects.keyboard, numeric ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+    lv_obj_remove_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(objects.keyboard); // the fw+ panels were created after it and would cover it
+    showKeyboard(textarea);
+}
 
 void TFTView_320x240::notifyClient(const meshtastic_ClientNotification &n)
 {

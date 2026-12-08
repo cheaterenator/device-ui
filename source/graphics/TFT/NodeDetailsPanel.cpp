@@ -5,6 +5,7 @@
 #include "graphics/view/TFT/FwPlusFormat.h"
 #include "graphics/view/TFT/FwPlusWidgets.h"
 #include "graphics/view/TFT/NodeChooser.h"
+#include "graphics/view/TFT/OnDemandPanel.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -174,6 +175,18 @@ void NodeDetailsPanel::render(void)
     t.row(_("Public key"), node->hasBadKey ? _("mismatch") : node->hasKey ? _("yes") : _("no"));
     if (shown != view.ownNode && (node->favorite || node->ignored))
         t.row(_("Marked"), node->favorite ? _("favorite") : _("ignored"));
+#ifdef HAS_FWPLUS_ONDEMAND
+    auto pres = presences.find(shown);
+    if (pres != presences.end()) {
+        const meshtastic_Presence &p = pres->second.value;
+        const char *state = p.state == meshtastic_Presence_State_ONLINE    ? _("online")
+                            : p.state == meshtastic_Presence_State_OFFLINE ? _("offline")
+                                                                           : _("not shared");
+        char age[32];
+        formatTickAge(age, sizeof(age), pres->second.tick);
+        t.rowf(_("User"), "%s (%s)", state, age);
+    }
+#endif
 
     // radio
     if (shown != view.ownNode) {
@@ -302,6 +315,15 @@ void NodeDetailsPanel::render(void)
             }
         }
     }
+
+#ifdef HAS_FWPLUS_ONDEMAND
+    // fw+ NodeStats, from its periodic broadcast or an OnDemand answer
+    auto fs = fwplusStats.find(shown);
+    if (fs != fwplusStats.end()) {
+        heading(t, _("fw+ node stats"), fs->second.tick);
+        writeNodeStats(t, fs->second.value);
+    }
+#endif
 
     // neighbors
     auto nb = neighbors.find(shown);

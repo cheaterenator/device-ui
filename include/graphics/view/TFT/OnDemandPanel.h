@@ -9,6 +9,13 @@
 
 class TFTView_320x240;
 
+namespace fwplus
+{
+class TableWriter;
+// rows for the fields a NodeStats carries (OnDemand answer, Node details)
+void writeNodeStats(TableWriter &t, const meshtastic_NodeStats &s);
+} // namespace fwplus
+
 /**
  * @brief Tools > OnDemand: sends fw+ OnDemand requests (port 354) to a node and shows the answers,
  *        including the multi-packet node lists, the 10-minute history windows as bar charts, and

@@ -1111,28 +1111,7 @@ void AdvancedSettings::setStatus(const char *text, bool error)
 
 void AdvancedSettings::keyboard(lv_obj_t *textarea, bool numeric)
 {
-    static lv_obj_t *lastTextarea = nullptr;
-    if (!textarea) {
-        if (!objects.keyboard || lv_obj_has_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN))
-            return;
-        lv_keyboard_set_mode(objects.keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
-        lv_obj_add_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN);
-        // the keyboard's own handler moves the focus to the message input; bring it back afterwards
-        if (lastTextarea && current)
-            lv_async_call(
-                [](void *ta) {
-                    if (lv_obj_is_valid((lv_obj_t *)ta))
-                        lv_group_focus_obj((lv_obj_t *)ta);
-                },
-                lastTextarea);
-        return;
-    }
-    lastTextarea = textarea;
-    lv_obj_scroll_to_view(textarea, LV_ANIM_OFF);
-    lv_keyboard_set_mode(objects.keyboard, numeric ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
-    lv_obj_remove_flag(objects.keyboard, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_foreground(objects.keyboard); // this panel was created after it and would cover it
-    view.showKeyboard(textarea);
+    view.fwplusKeyboard(textarea, numeric);
 }
 
 void AdvancedSettings::onOpen(lv_event_t *e)

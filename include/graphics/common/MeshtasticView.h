@@ -6,6 +6,7 @@
 #include "graphics/driver/DisplayDriverConfig.h"
 #include "lvgl.h"
 #include "mesh-pb-constants.h"
+#include "meshtastic/remote_hardware.pb.h"
 #include "util/LogMessage.h"
 #include <array>
 #include <stdint.h>
@@ -138,6 +139,10 @@ class MeshtasticView : public DeviceGUI
     virtual void updateLockdownStatus(const meshtastic_LockdownStatus &status) {}
     // admin message from another node (answers to remote administration)
     virtual void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) {}
+    // ACK/NAK of a request; true when the view's own tools sent it and took care of it
+    virtual bool handleRequestResult(uint32_t from, uint32_t requestId, const meshtastic_Routing &routing) { return false; }
+    // GPIO read answers and watched GPIO changes of a node's remote hardware module
+    virtual void handleRemoteHardware(const meshtastic_MeshPacket &p, const meshtastic_HardwareMessage &hw) {}
     virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
     virtual void updateRingtone(const char rtttl[231]) {}
 

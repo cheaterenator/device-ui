@@ -1704,6 +1704,7 @@ void TFTView_320x240::ui_events_init(void)
     onDemandInit();  // Tools > OnDemand (OnDemandPanel.cpp)
     advancedSettingsInit(); // Settings > Advanced (AdvancedSettings.cpp)
     nodeDetailsInit();      // Tools > Node details (NodeDetailsPanel.cpp)
+    remoteHardwareInit();   // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -6892,10 +6893,6 @@ void TFTView_320x240::onTracerouteCallback(const ResponseHandler::Request &req, 
 void TFTView_320x240::handleResponse(uint32_t from, const uint32_t id, const meshtastic_Routing &routing,
                                      const meshtastic_MeshPacket &p)
 {
-    if (onDemandRouting(from, id, routing))
-        return; // ACK/NAK of an OnDemand request
-    if (advancedSettingsRouting(from, id, routing))
-        return; // ACK/NAK of a remote admin request
     ResponseHandler::Request req{};
     bool ack = false;
     if (from == ownNode) {

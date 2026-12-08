@@ -1,5 +1,6 @@
 #pragma once
 
+#include "graphics/common/FwPlus.h"
 #include "lvgl.h"
 #include "meshtastic/mesh.pb.h"
 #include "meshtastic/telemetry.pb.h"
@@ -28,6 +29,11 @@ class NodeDetailsPanel
     void airQualityMetrics(uint32_t id, const meshtastic_AirQualityMetrics &m) { put(airQuality, id, m, 8); }
     void powerMetrics(uint32_t id, const meshtastic_PowerMetrics &m) { put(power, id, m, 8); }
     void neighborInfo(uint32_t id, const meshtastic_NeighborInfo &info) { put(neighbors, id, info, 16); }
+#ifdef HAS_FWPLUS_ONDEMAND
+    // fw+ OnDemand: whether the node's user is around, and its NodeStats (broadcast or answered)
+    void presence(uint32_t id, const meshtastic_Presence &p) { put(presences, id, p, 64); }
+    void nodeStats(uint32_t id, const meshtastic_NodeStats &s) { put(fwplusStats, id, s, 16); }
+#endif
     // something about `id` changed: redraw if it is the one shown
     void changed(uint32_t id);
 
@@ -90,4 +96,8 @@ class NodeDetailsPanel
     Recent<meshtastic_AirQualityMetrics> airQuality;
     Recent<meshtastic_PowerMetrics> power;
     Recent<meshtastic_NeighborInfo> neighbors;
+#ifdef HAS_FWPLUS_ONDEMAND
+    Recent<meshtastic_Presence> presences;
+    Recent<meshtastic_NodeStats> fwplusStats;
+#endif
 };

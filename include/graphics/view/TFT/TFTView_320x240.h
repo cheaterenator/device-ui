@@ -13,6 +13,7 @@
 #include <string>
 
 class AdvancedSettings;
+class RemoteHardwarePanel;
 class MapPanel;
 class NodeDetailsPanel;
 class OnDemandPanel;
@@ -115,6 +116,8 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void notifyClient(const meshtastic_ClientNotification &notification) override;
     void updateLockdownStatus(const meshtastic_LockdownStatus &status) override;
     void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) override;
+    void handleRemoteHardware(const meshtastic_MeshPacket &p, const meshtastic_HardwareMessage &hw) override;
+    bool handleRequestResult(uint32_t from, uint32_t requestId, const meshtastic_Routing &routing) override;
     void updateFileinfo(const meshtastic_FileInfo &fileinfo) override {}
     void updateRingtone(const char rtttl[231]) override;
 
@@ -306,6 +309,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     friend class OnDemandPanel;
     friend class AdvancedSettings;
     friend class NodeDetailsPanel;
+    friend class RemoteHardwarePanel;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -328,6 +332,9 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     static void ui_event_node_stats_refresh(lv_event_t *e);
     static void timer_event_node_stats(lv_timer_t *timer);
 
+    // on-screen keyboard for the fw+ panels' text fields (TFTView_320x240_Config.cpp)
+    void fwplusKeyboard(lv_obj_t *textarea, bool numeric);
+
     // OnDemand tool (OnDemandPanel.cpp); no-ops without fw+ protobufs
     void onDemandInit(void);
     bool onDemandRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
@@ -337,6 +344,9 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     bool advancedSettingsRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
     // Tools > Node details (NodeDetailsPanel.cpp)
     void nodeDetailsInit(void);
+    // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
+    void remoteHardwareInit(void);
+    bool remoteHardwareRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
     void showActivePanel(lv_obj_t *b, lv_obj_t *p, lv_obj_t *tp);
     void focusActivePanel(void);
     void restoreActivePanelFocus(void);
@@ -683,4 +693,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     OnDemandPanel *onDemandPanel = nullptr;
     AdvancedSettings *advancedSettings = nullptr;
     NodeDetailsPanel *nodeDetails = nullptr;
+    RemoteHardwarePanel *remoteHardware = nullptr;
 };

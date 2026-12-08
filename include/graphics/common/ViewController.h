@@ -2,6 +2,7 @@
 
 #include "comms/IClientBase.h"
 #include "graphics/common/FwPlus.h"
+#include "meshtastic/remote_hardware.pb.h"
 #include "util/AsyncMessageLog.h"
 #include "util/LogRotate.h"
 #include <time.h>
@@ -80,6 +81,9 @@ class ViewController
     virtual bool requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant);
     // admin message to another node, PKI-encrypted; answers come back through MeshtasticView::handleRemoteAdmin()
     virtual bool sendRemoteAdmin(uint32_t to, uint8_t hopLimit, uint32_t requestId, const meshtastic_AdminMessage &admin);
+    // remote hardware (GPIO) request; READ_GPIOS asks for an answer
+    virtual bool sendRemoteHardware(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,
+                                    const meshtastic_HardwareMessage &hw, bool usePkc);
 #ifdef HAS_FWPLUS_ONDEMAND
     // send a fw+ OnDemand request; answers carry requestId as their request_id
     virtual bool sendOnDemand(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,
