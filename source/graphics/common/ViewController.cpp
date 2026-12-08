@@ -582,6 +582,13 @@ bool ViewController::sendRemoteAdmin(uint32_t to, uint8_t hopLimit, uint32_t req
     return send(to, 0, hopLimit, requestId, meshtastic_PortNum_ADMIN_APP, true, true, payload.bytes, payload.size);
 }
 
+bool ViewController::sendWaypoint(uint8_t ch, uint8_t hopLimit, const meshtastic_Waypoint &waypoint)
+{
+    meshtastic_Data_payload_t payload;
+    payload.size = pb_encode_to_bytes(payload.bytes, DATA_PAYLOAD_LEN, &meshtastic_Waypoint_msg, &waypoint);
+    return send(UINT32_MAX, ch, hopLimit, 0, meshtastic_PortNum_WAYPOINT_APP, false, false, payload.bytes, payload.size);
+}
+
 bool ViewController::sendRemoteHardware(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId,
                                         const meshtastic_HardwareMessage &hw, bool usePkc)
 {
@@ -1151,6 +1158,15 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
             return false;
         }
         break;
+    }
+    case meshtastic_PortNum_WAYPOINT_APP: {
+        meshtastic_Waypoint waypoint = meshtastic_Waypoint_init_zero;
+        if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_Waypoint_msg, &waypoint)) {
+            view->updateWaypoint(p.from, waypoint);
+        } else {
+            ILOG_ERROR("Error decoding protobuf meshtastic_Waypoint!");
+        }
+        return false;
     }
     case meshtastic_PortNum_REMOTE_HARDWARE_APP: {
         meshtastic_HardwareMessage hw = meshtastic_HardwareMessage_init_zero;

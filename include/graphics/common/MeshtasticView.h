@@ -141,6 +141,8 @@ class MeshtasticView : public DeviceGUI
     virtual void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) {}
     // ACK/NAK of a request; true when the view's own tools sent it and took care of it
     virtual bool handleRequestResult(uint32_t from, uint32_t requestId, const meshtastic_Routing &routing) { return false; }
+    // waypoint a node shared (or deleted, with an expire time in the past)
+    virtual void updateWaypoint(uint32_t from, const meshtastic_Waypoint &waypoint) {}
     // GPIO read answers and watched GPIO changes of a node's remote hardware module
     virtual void handleRemoteHardware(const meshtastic_MeshPacket &p, const meshtastic_HardwareMessage &hw) {}
     virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}

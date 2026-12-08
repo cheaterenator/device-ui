@@ -1705,6 +1705,7 @@ void TFTView_320x240::ui_events_init(void)
     advancedSettingsInit(); // Settings > Advanced (AdvancedSettings.cpp)
     nodeDetailsInit();      // Tools > Node details (NodeDetailsPanel.cpp)
     remoteHardwareInit();   // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
+    waypointsInit();        // Tools > Waypoints (WaypointsPanel.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -4148,6 +4149,7 @@ void TFTView_320x240::loadMap(void)
                 lv_obj_add_event_cb(it.second, ui_event_mapNodeButton, LV_EVENT_CLICKED, (void *)it.first);
             }
         }
+        waypointsToMap();
         updateLocationMap(map->getObjectsOnMap());
     }
 

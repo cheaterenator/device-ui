@@ -5,6 +5,7 @@
 #include "lv_i18n.h"
 #include "lvgl.h"
 #include "meshtastic/mesh.pb.h"
+#include <cmath>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +63,23 @@ inline void formatFreeOfTotal(char *buf, size_t len, uint32_t free, uint32_t tot
     formatBytes(f, sizeof(f), free);
     formatBytes(t, sizeof(t), total);
     snprintf(buf, len, "%s / %s", f, t);
+}
+
+// great-circle distance in meters between two positions in 1e-7 degrees
+inline double distanceMeters(int32_t lat1, int32_t lon1, int32_t lat2, int32_t lon2)
+{
+    const double toRad = M_PI / 180.0 * 1e-7;
+    const double dLat = ((double)lat2 - lat1) * toRad, dLon = ((double)lon2 - lon1) * toRad;
+    const double a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * toRad) * cos(lat2 * toRad) * sin(dLon / 2) * sin(dLon / 2);
+    return 6371000.0 * 2 * atan2(sqrt(a), sqrt(1 - a));
+}
+
+inline void formatDistance(char *buf, size_t len, double meters)
+{
+    if (meters < 1000)
+        snprintf(buf, len, "%.0f m", meters);
+    else
+        snprintf(buf, len, "%.1f km", meters / 1000);
 }
 
 // name of a Routing.Error, nullptr for one this list does not know

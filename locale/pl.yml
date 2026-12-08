@@ -661,3 +661,18 @@ pl:
   "Does %s show the same characters?\n%s": "Czy %s pokazuje te same znaki?\n%s"
   'No': 'Nie'
   'Yes': 'Tak'
+  "Waypoints": "Waypointy"
+  "New waypoint": "Nowy waypoint"
+  "Description": "Opis"
+  "Expires after (0 = never)": "Wygasa po (0 = nigdy)"
+  "Only I may change it": "Tylko ja mogę go zmienić"
+  "(no name)": "(bez nazwy)"
+  "No waypoints yet.": "Brak waypointów."
+  "Give the waypoint a name.": "Nadaj waypointowi nazwę."
+  "The node has no time yet: send it without expiry.": "Węzeł nie zna jeszcze czasu: wyślij bez wygasania."
+  "Waypoint sent on the primary channel.": "Wysłano waypoint na kanale podstawowym."
+  "never": "nigdy"
+  "Expires in": "Wygasa za"
+  "Delete": "Usuń"
+  "Close": "Zamknij"
+  "Waypoint": "Waypoint"

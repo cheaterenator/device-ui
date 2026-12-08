@@ -14,6 +14,7 @@
 
 class AdvancedSettings;
 class RemoteHardwarePanel;
+class WaypointsPanel;
 class MapPanel;
 class NodeDetailsPanel;
 class OnDemandPanel;
@@ -117,6 +118,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     void updateLockdownStatus(const meshtastic_LockdownStatus &status) override;
     void handleRemoteAdmin(uint32_t from, const meshtastic_AdminMessage &admin) override;
     void handleRemoteHardware(const meshtastic_MeshPacket &p, const meshtastic_HardwareMessage &hw) override;
+    void updateWaypoint(uint32_t from, const meshtastic_Waypoint &waypoint) override;
     bool handleRequestResult(uint32_t from, uint32_t requestId, const meshtastic_Routing &routing) override;
     void updateFileinfo(const meshtastic_FileInfo &fileinfo) override {}
     void updateRingtone(const char rtttl[231]) override;
@@ -310,6 +312,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     friend class AdvancedSettings;
     friend class NodeDetailsPanel;
     friend class RemoteHardwarePanel;
+    friend class WaypointsPanel;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -349,6 +352,9 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     bool advancedSettingsRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
     // Tools > Node details (NodeDetailsPanel.cpp)
     void nodeDetailsInit(void);
+    // Tools > Waypoints and their map markers (WaypointsPanel.cpp)
+    void waypointsInit(void);
+    void waypointsToMap(void);
     // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
     void remoteHardwareInit(void);
     bool remoteHardwareRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
@@ -699,4 +705,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     AdvancedSettings *advancedSettings = nullptr;
     NodeDetailsPanel *nodeDetails = nullptr;
     RemoteHardwarePanel *remoteHardware = nullptr;
+    WaypointsPanel *waypoints = nullptr;
 };
