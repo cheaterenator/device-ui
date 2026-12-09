@@ -1044,6 +1044,18 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
         ILOG_ERROR("packet has invalid channel=%u (max=%u), dropping", p.channel, c_max_channels - 1);
         return false;
     }
+#ifdef HAS_FWPLUS_ONDEMAND
+    // the own node's noise monitor batches come several a second: kept out of the packet log and statistics
+    if (p.from == myNodeNum && p.decoded.portnum == c_fwplus_ondemand_port) {
+        meshtastic_OnDemand onDemand = meshtastic_OnDemand_init_zero;
+        if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_OnDemand_msg, &onDemand) &&
+            onDemand.which_variant == meshtastic_OnDemand_response_tag &&
+            onDemand.variant.response.which_response_data == meshtastic_OnDemandResponse_noise_samples_tag) {
+            view->handleOnDemand(p, onDemand);
+            return false;
+        }
+    }
+#endif
     view->packetReceived(p);
 
     // only for direct neighbors print rssi/snr

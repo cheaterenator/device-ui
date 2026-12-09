@@ -8,6 +8,7 @@
 #include "graphics/view/TFT/FwPlusWidgets.h"
 #include "graphics/view/TFT/NodeChooser.h"
 #include "graphics/view/TFT/NodeDetailsPanel.h"
+#include "graphics/view/TFT/NoiseMonitorPanel.h"
 #include "graphics/view/TFT/TFTView_320x240.h"
 #include "lv_i18n.h"
 #include "styles.h"
@@ -994,6 +995,8 @@ bool TFTView_320x240::onDemandRouting(uint32_t from, uint32_t id, const meshtast
 
 void TFTView_320x240::handleOnDemand(const meshtastic_MeshPacket &p, const meshtastic_OnDemand &onDemand)
 {
+    if (noiseMonitor && noiseMonitor->handleOnDemand(p, onDemand))
+        return;
     if (onDemandPanel)
         onDemandPanel->handleOnDemand(p, onDemand);
     // what a node says about itself, asked for or broadcast on its own: kept for Node details

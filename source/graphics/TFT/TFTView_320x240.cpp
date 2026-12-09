@@ -1707,6 +1707,7 @@ void TFTView_320x240::ui_events_init(void)
     remoteHardwareInit();   // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
     waypointsInit();        // Tools > Waypoints (WaypointsPanel.cpp)
     channelMqttInit();      // Settings > Channel: MQTT uplink/downlink (TFTView_320x240_ChannelMqtt.cpp)
+    noiseMonitorInit();     // Tools > Noise floor (NoiseMonitorPanel.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);

@@ -15,6 +15,7 @@
 class AdvancedSettings;
 class RemoteHardwarePanel;
 class WaypointsPanel;
+class NoiseMonitorPanel;
 class MapPanel;
 class NodeDetailsPanel;
 class OnDemandPanel;
@@ -313,6 +314,7 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     friend class NodeDetailsPanel;
     friend class RemoteHardwarePanel;
     friend class WaypointsPanel;
+    friend class NoiseMonitorPanel;
     static TFTView_320x240 *instance(void);
     static TFTView_320x240 *instance(const DisplayDriverConfig &cfg);
     TFTView_320x240();
@@ -355,6 +357,8 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     // Tools > Waypoints and their map markers (WaypointsPanel.cpp)
     void waypointsInit(void);
     void waypointsToMap(void);
+    // Tools > Noise floor (NoiseMonitorPanel.cpp)
+    void noiseMonitorInit(void);
     // Settings > Channel > modify: MQTT uplink/downlink switches (TFTView_320x240_ChannelMqtt.cpp)
     void channelMqttInit(void);
     void channelMqttLoad(const meshtastic_ChannelSettings &settings);
@@ -712,4 +716,5 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     NodeDetailsPanel *nodeDetails = nullptr;
     RemoteHardwarePanel *remoteHardware = nullptr;
     WaypointsPanel *waypoints = nullptr;
+    NoiseMonitorPanel *noiseMonitor = nullptr;
 };
