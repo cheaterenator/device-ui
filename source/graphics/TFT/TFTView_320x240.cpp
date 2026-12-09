@@ -1706,6 +1706,7 @@ void TFTView_320x240::ui_events_init(void)
     nodeDetailsInit();      // Tools > Node details (NodeDetailsPanel.cpp)
     remoteHardwareInit();   // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
     waypointsInit();        // Tools > Waypoints (WaypointsPanel.cpp)
+    channelMqttInit();      // Settings > Channel: MQTT uplink/downlink (TFTView_320x240_ChannelMqtt.cpp)
 
     // all quick chat buttons
     lv_obj_t *tabs = lv_tabview_get_content(objects.quick_chat_tab_view);
@@ -3397,6 +3398,7 @@ void TFTView_320x240::ui_event_modify_channel(lv_event_t *e)
             std::string base64 = THIS->pskToBase64(psk.bytes, psk.size);
             lv_textarea_set_text(objects.settings_modify_channel_psk_textarea, base64.c_str());
             lv_textarea_set_text(objects.settings_modify_channel_name_textarea, THIS->channel_scratch[ch].settings.name);
+            THIS->channelMqttLoad(THIS->channel_scratch[ch].settings);
             objects.settings_modify_channel_name_textarea->user_data = (void *)btn_id;
         } else {
             for (int i = 0; i < c_max_channels; i++) {
@@ -3422,6 +3424,7 @@ void TFTView_320x240::ui_event_modify_channel(lv_event_t *e)
 
                     lv_textarea_set_text(objects.settings_modify_channel_psk_textarea, "");
                     lv_textarea_set_text(objects.settings_modify_channel_name_textarea, "");
+                    THIS->channelMqttLoad(THIS->channel_scratch[i].settings);
                     THIS->ch_label[btn_id]->user_data = (void *)i;
                     objects.settings_modify_channel_name_textarea->user_data = (void *)btn_id;
                     break;
@@ -5867,6 +5870,7 @@ void TFTView_320x240::ui_event_ok(lv_event_t *e)
                         strcpy(THIS->channel_scratch[ch].settings.name, name);
                         memcpy(THIS->channel_scratch[ch].settings.psk.bytes, psk.bytes, 32);
                         THIS->channel_scratch[ch].settings.psk.size = psk.size;
+                        THIS->channelMqttStore(THIS->channel_scratch[ch].settings);
                         THIS->activeSettings = eChannel;
                     }
                 }

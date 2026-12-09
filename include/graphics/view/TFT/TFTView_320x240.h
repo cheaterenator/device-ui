@@ -355,6 +355,12 @@ class TFTView_320x240 : public MeshtasticView, private NodeListActionSink
     // Tools > Waypoints and their map markers (WaypointsPanel.cpp)
     void waypointsInit(void);
     void waypointsToMap(void);
+    // Settings > Channel > modify: MQTT uplink/downlink switches (TFTView_320x240_ChannelMqtt.cpp)
+    void channelMqttInit(void);
+    void channelMqttLoad(const meshtastic_ChannelSettings &settings);
+    void channelMqttStore(meshtastic_ChannelSettings &settings) const;
+    lv_obj_t *channelUplinkSwitch = nullptr;
+    lv_obj_t *channelDownlinkSwitch = nullptr;
     // Tools > Remote GPIO (RemoteHardwarePanel.cpp)
     void remoteHardwareInit(void);
     bool remoteHardwareRouting(uint32_t from, uint32_t id, const meshtastic_Routing &routing);
